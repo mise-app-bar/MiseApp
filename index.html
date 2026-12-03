@@ -16,8 +16,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&f[]=boska@400,500,700&display=swap" rel="stylesheet" />
-  <script defer src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
-  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+  <script defer src="https://unpkg.com/lucide@1.87.0/dist/umd/lucide.js" integrity="sha384-EXXfnxD900sJNiI/SqmWgDDBxX77nM5mS0hFHYMD9/wxBrHJuwUXC9NvvLFf4ULZ" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
   <style>
     :root, [data-theme="light"] {
       --text-xs: clamp(0.75rem, 0.7rem + 0.25vw, 0.875rem);
@@ -487,6 +487,11 @@
           <p class="muted small" id="referral-stats" style="margin-top:.35rem;"></p>
           <button class="btn btn-primary" id="referral-share-btn" type="button" style="margin-top:.75rem;">Compartir por WhatsApp</button>
         </article>
+        <article class="card">
+          <div class="field"><label>Eliminar mi cuenta</label></div>
+          <p class="muted small">Borra tu cuenta y todos los datos de tu bar (checklists, stock, recetas, proveedores). No se puede deshacer. Si querés conservar algo, descargá antes una copia.</p>
+          <button class="btn btn-secondary" id="delete-account-btn" type="button" style="margin-top:.75rem;">Eliminar mi cuenta</button>
+        </article>
       </section>
     </main>
 
@@ -500,7 +505,7 @@
     </nav>
 
     <footer class="footer-note">
-      Demo de Mise App para validación de producto. Cada bar tiene su propia cuenta y sus datos se guardan en la nube (Supabase). El módulo de proveedores está preparado para que cada bar agregue sus propios contactos. Suscripciones pagas pueden conectarse con Stripe más adelante.
+      Mise App. Cada bar tiene su propia cuenta y sus datos se guardan en la nube, separados de los de otros bares.
     </footer>
 
     <div class="recipe-modal-backdrop" id="recipe-modal-backdrop" hidden>
@@ -522,6 +527,8 @@
         .then(({ error }) => { if (error) console.error('Supabase save error:', k, error); });
     }
     function load(k, fb) { return k in dataCache ? dataCache[k] : fb; }
+    // Escapa texto del usuario antes de insertarlo en HTML (evita que un texto cargado se ejecute como código).
+    function esc(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
     const authScreen = document.getElementById('auth-screen');
     const appShell = document.getElementById('app-shell');
@@ -560,6 +567,14 @@
       if (error) { authMessage.textContent = 'Error cargando datos: ' + error.message; return; }
       data.forEach(row => { dataCache[row.key] = row.value; });
       await ensureReferralCode(userId);
+      // El código de invitación se guarda al registrarse y se registra en el primer ingreso
+      // (con confirmación de email activa no hay sesión al momento del registro).
+      const { data: { session } } = await sb.auth.getSession();
+      const pendingReferral = session?.user?.user_metadata?.referred_by;
+      if (pendingReferral) {
+        await recordReferral(pendingReferral, userId);
+        await sb.auth.updateUser({ data: { referred_by: null } });
+      }
       authScreen.hidden = true;
       appShell.hidden = false;
       initApp();
@@ -571,19 +586,20 @@
       authSigninBtn.disabled = true; authSignupBtn.disabled = true;
       authMessage.textContent = 'Ingresando...';
       const { data, error } = await sb.auth.signInWithPassword({ email: authEmail.value.trim(), password: authPassword.value });
-      if (error) { authMessage.textContent = error.message; authSigninBtn.disabled = false; authSignupBtn.disabled = false; return; }
+      if (error) { authMessage.textContent = error.code === 'email_not_confirmed' ? 'Todavía no confirmaste tu email. Buscá el mail de Mise App (revisá también spam) y abrí el link.' : error.message; authSigninBtn.disabled = false; authSignupBtn.disabled = false; return; }
       enterApp(data.user.id);
     });
     authSignupBtn.addEventListener('click', async () => {
+      if (authPassword.value.length < 8) { authMessage.textContent = 'La contraseña debe tener al menos 8 caracteres.'; return; }
       authSigninBtn.disabled = true; authSignupBtn.disabled = true;
       authMessage.textContent = 'Creando cuenta...';
       const referredBy = document.getElementById('auth-referral').value.trim().toUpperCase() || null;
-      const { data, error } = await sb.auth.signUp({ email: authEmail.value.trim(), password: authPassword.value });
+      const emailRedirectTo = window.location.href.split('#')[0].split('?')[0];
+      const { data, error } = await sb.auth.signUp({ email: authEmail.value.trim(), password: authPassword.value, options: { data: { referred_by: referredBy }, emailRedirectTo } });
       if (error) { authMessage.textContent = error.message; authSigninBtn.disabled = false; authSignupBtn.disabled = false; return; }
       if (data.session) {
         await enterApp(data.user.id);
-        await recordReferral(referredBy, data.user.id);
-      } else { authMessage.textContent = 'Cuenta creada. Revisá tu email para confirmarla y después iniciá sesión.'; authSigninBtn.disabled = false; authSignupBtn.disabled = false; }
+      } else { authMessage.textContent = 'Cuenta creada. Te enviamos un email: abrí el link para confirmarla y entrás directo a la app.'; authSigninBtn.disabled = false; authSignupBtn.disabled = false; }
     });
     document.getElementById('auth-forgot').addEventListener('click', async () => {
       const email = authEmail.value.trim();
@@ -602,7 +618,7 @@
     });
     document.getElementById('recovery-submit').addEventListener('click', async () => {
       const newPassword = recoveryPassword.value;
-      if (!newPassword || newPassword.length < 6) { recoveryMessage.textContent = 'Mínimo 6 caracteres.'; return; }
+      if (!newPassword || newPassword.length < 8) { recoveryMessage.textContent = 'Mínimo 8 caracteres.'; return; }
       recoveryMessage.textContent = 'Guardando...';
       const { data, error } = await sb.auth.updateUser({ password: newPassword });
       if (error) { recoveryMessage.textContent = error.message; return; }
@@ -614,6 +630,16 @@
     sb.auth.getSession().then(({ data }) => { if (data.session) enterApp(data.session.user.id); });
     document.getElementById('sign-out-btn').addEventListener('click', async () => {
       await sb.auth.signOut();
+      location.reload();
+    });
+    document.getElementById('delete-account-btn').addEventListener('click', async () => {
+      const typed = prompt('Esto borra tu cuenta y todos los datos de tu bar, y no se puede deshacer.\n\nPara confirmar, escribí ELIMINAR:');
+      if (typed === null) return;
+      if (typed.trim().toUpperCase() !== 'ELIMINAR') { alert('No se eliminó nada: el texto no coincide.'); return; }
+      const { error } = await sb.rpc('delete_my_account');
+      if (error) { console.error('Error eliminando cuenta:', error); alert('No se pudo eliminar la cuenta. Escribinos y lo hacemos a mano.'); return; }
+      await sb.auth.signOut({ scope: 'local' });
+      alert('Tu cuenta y tus datos fueron eliminados.');
       location.reload();
     });
 
@@ -949,11 +975,11 @@
       const wrap = document.getElementById('checklist-list');
       if (!items.length) { wrap.innerHTML = '<div class="empty-state">Sin tareas en esta checklist todavía.</div>'; return; }
       wrap.innerHTML = items.map((item, idx) => {
-        if (item.startsWith('§§')) return `<div class="checklist-section-title">${item.slice(2)}</div>`;
+        if (item.startsWith('§§')) return `<div class="checklist-section-title">${esc(item.slice(2))}</div>`;
         return `
         <label class="checklist-item list-item">
           <input class="check" type="checkbox" data-idx="${idx}" ${state[idx] ? 'checked' : ''} />
-          <span>${item}</span>
+          <span>${esc(item)}</span>
           <button class="icon-btn" type="button" data-remove-check="${idx}" aria-label="Eliminar tarea" style="margin-left:auto; width:36px; height:36px;"><i data-lucide="trash-2" style="width:16px;height:16px"></i></button>
         </label>`;
       }).join('');
@@ -978,7 +1004,7 @@
       const wrap = document.getElementById('checklist-tabs');
       const fixed = [['apertura','Apertura'],['entremedio','Operación'],['cierre','Cierre']];
       wrap.innerHTML = fixed.map(([key,label]) => `<button class="pill ${currentChecklist===key?'is-on':''}" data-list="${key}">${label}</button>`).join('')
-        + customChecklists.map(c => `<button class="pill ${currentChecklist==='custom:'+c.id?'is-on':''}" data-list="custom:${c.id}">${c.name}<span data-remove-checklist="${c.id}" aria-label="Eliminar checklist" style="display:inline-flex; margin-left:.35rem;"><i data-lucide="x" style="width:12px;height:12px"></i></span></button>`).join('');
+        + customChecklists.map(c => `<button class="pill ${currentChecklist==='custom:'+c.id?'is-on':''}" data-list="custom:${esc(c.id)}">${esc(c.name)}<span data-remove-checklist="${esc(c.id)}" aria-label="Eliminar checklist" style="display:inline-flex; margin-left:.35rem;"><i data-lucide="x" style="width:12px;height:12px"></i></span></button>`).join('');
       if (window.lucide) lucide.createIcons();
       wrap.querySelectorAll('[data-list]').forEach(btn => {
         btn.addEventListener('click', () => { currentChecklist = btn.dataset.list; renderChecklistTabs(); renderChecklist(); });
@@ -1025,13 +1051,13 @@
       wrap.innerHTML = sopItems.map((s, idx) => `
         <article class="list-item">
           <div class="list-head">
-            <h4>${s.title}</h4>
+            <h4>${esc(s.title)}</h4>
             <div class="inline-fields" style="align-items:center; gap:.4rem;">
               <button class="icon-btn" type="button" data-edit-sop="${idx}" aria-label="Editar SOP" style="width:36px; height:36px;"><i data-lucide="pencil" style="width:16px;height:16px"></i></button>
               <button class="icon-btn" type="button" data-remove-sop="${idx}" aria-label="Eliminar SOP" style="width:36px; height:36px;"><i data-lucide="trash-2" style="width:16px;height:16px"></i></button>
             </div>
           </div>
-          <p class="muted small">${s.body}</p>
+          <p class="muted small">${esc(s.body)}</p>
         </article>`).join('');
       if (window.lucide) lucide.createIcons();
       wrap.querySelectorAll('[data-remove-sop]').forEach(btn => {
@@ -1088,8 +1114,8 @@
           <article class="list-item">
             <div class="list-head">
               <div>
-                <h4>${item.name}</h4>
-                <p class="muted small">${item.category}</p>
+                <h4>${esc(item.name)}</h4>
+                <p class="muted small">${esc(item.category)}</p>
               </div>
               <div class="inline-fields" style="align-items:center; gap:.4rem;">
                 <span class="pill ${low ? 'low' : 'is-on'}">${low ? 'Bajo' : 'OK'}</span>
@@ -1098,8 +1124,8 @@
               </div>
             </div>
             <div class="provider-line">
-              <span>Stock: <strong>${item.stock}</strong> ${item.unit}</span>
-              <span class="faint small">Mínimo: ${item.min}</span>
+              <span>Stock: <strong>${esc(item.stock)}</strong> ${esc(item.unit)}</span>
+              <span class="faint small">Mínimo: ${esc(item.min)}</span>
             </div>
           </article>`;
       }).join('');
@@ -1164,7 +1190,7 @@
     }
     function renderReorder() {
       const lows = inventory.filter(i => i.stock <= i.min);
-      document.getElementById('reorder-list').innerHTML = lows.length ? lows.map(i => `<div class="list-item"><strong>${i.name}</strong><span class="muted small">Stock ${i.stock} / mínimo ${i.min}</span></div>`).join('') : '<div class="empty-state">No hay faltantes críticos en este momento.</div>';
+      document.getElementById('reorder-list').innerHTML = lows.length ? lows.map(i => `<div class="list-item"><strong>${esc(i.name)}</strong><span class="muted small">Stock ${esc(i.stock)} / mínimo ${esc(i.min)}</span></div>`).join('') : '<div class="empty-state">No hay faltantes críticos en este momento.</div>';
     }
     document.getElementById('mail-order').addEventListener('click', () => {
       window.location.href = `mailto:?subject=Pedido%20de%20barra&body=${encodeURIComponent(orderTextPlain())}`;
@@ -1247,8 +1273,8 @@
       document.getElementById('recipe-list').innerHTML = visible.map((r, i) => `
         <button class="list-item recipe-row" type="button" data-open-recipe="${i}">
           <div>
-            <h4>${r.name}</h4>
-            <p class="faint small" style="margin-top:.2rem">${[r.family, r.abv != null ? r.abv + '% ABV' : null].filter(Boolean).join(' · ')}</p>
+            <h4>${esc(r.name)}</h4>
+            <p class="faint small" style="margin-top:.2rem">${esc([r.family, r.abv != null ? r.abv + '% ABV' : null].filter(Boolean).join(' · '))}</p>
           </div>
           <div style="display:flex; align-items:center; gap:.5rem;">
             ${r.custom ? '<span class="pill is-on">propio</span>' : ''}
@@ -1265,27 +1291,27 @@
       document.getElementById('recipe-modal').innerHTML = `
         <div class="list-head">
           <div>
-            <h3>${r.name}</h3>
-            <div class="pill-row" style="margin-top:.45rem">${r.custom ? '<span class="pill is-on">propio</span>' : ''}${r.family ? `<span class="pill">${r.family}</span>` : ''}</div>
+            <h3>${esc(r.name)}</h3>
+            <div class="pill-row" style="margin-top:.45rem">${r.custom ? '<span class="pill is-on">propio</span>' : ''}${r.family ? `<span class="pill">${esc(r.family)}</span>` : ''}</div>
           </div>
           <button class="icon-btn" type="button" id="close-recipe-detail" aria-label="Cerrar" style="width:36px; height:36px;"><i data-lucide="x"></i></button>
         </div>
-        ${r.history ? `<p class="muted small" style="margin-top:.75rem">${r.history}</p>` : ''}
+        ${r.history ? `<p class="muted small" style="margin-top:.75rem">${esc(r.history)}</p>` : ''}
         <div class="recipe-meta" style="margin-top:1rem;">
-          <div class="meta-box"><span>Cristalería</span><strong>${r.glass}</strong></div>
-          <div class="meta-box"><span>Garnish</span><strong>${r.garnish}</strong></div>
-          <div class="meta-box" style="grid-column:1/-1"><span>Método</span><strong>${r.method}</strong></div>
+          <div class="meta-box"><span>Cristalería</span><strong>${esc(r.glass)}</strong></div>
+          <div class="meta-box"><span>Garnish</span><strong>${esc(r.garnish)}</strong></div>
+          <div class="meta-box" style="grid-column:1/-1"><span>Método</span><strong>${esc(r.method)}</strong></div>
           <div class="meta-box"><span>Dificultad</span><strong>${starsFor(r.difficulty)}</strong></div>
-          <div class="meta-box"><span>ABV aprox.</span><strong>${r.abv != null ? r.abv + '%' : '—'}</strong></div>
-          <div class="meta-box"><span>Tiempo</span><strong>${r.time || '—'}</strong></div>
+          <div class="meta-box"><span>ABV aprox.</span><strong>${esc(r.abv != null ? r.abv + '%' : '—')}</strong></div>
+          <div class="meta-box"><span>Tiempo</span><strong>${esc(r.time || '—')}</strong></div>
         </div>
         <div style="margin-top:1rem;">
           <p class="faint small" style="margin-bottom:.7rem">Ingredientes</p>
-          <div class="ingredients">${r.ingredients.map(([name, ml]) => `<div class="ingredient"><span>${name}</span><strong>${formatAmount(ml, unit)}</strong></div>`).join('')}</div>
+          <div class="ingredients">${r.ingredients.map(([name, ml]) => `<div class="ingredient"><span>${esc(name)}</span><strong>${esc(formatAmount(ml, unit))}</strong></div>`).join('')}</div>
         </div>
         <div style="margin-top:1rem;">
           <p class="faint small" style="margin-bottom:.7rem">Elaboración paso a paso</p>
-          <ol class="steps-list">${stepsFor(r).map(s => `<li>${s}</li>`).join('')}</ol>
+          <ol class="steps-list">${stepsFor(r).map(s => `<li>${esc(s)}</li>`).join('')}</ol>
         </div>
         ${r.custom ? `<button class="btn btn-secondary" type="button" id="delete-recipe-detail" data-remove-recipe="${r.idx}" style="margin-top:1.25rem; width:100%; display:flex; align-items:center; justify-content:center; gap:.5rem;"><i data-lucide="trash-2" style="width:16px;height:16px"></i> Eliminar cóctel</button>` : ''}
       `;
@@ -1361,13 +1387,13 @@
       wrap.innerHTML = prepItems.map((p, idx) => `
         <article class="list-item">
           <div class="list-head">
-            <h4>${p.name}</h4>
+            <h4>${esc(p.name)}</h4>
             <button class="icon-btn" type="button" data-remove-prep="${idx}" aria-label="Eliminar ficha" style="width:36px; height:36px;"><i data-lucide="trash-2" style="width:16px;height:16px"></i></button>
           </div>
           <p class="faint small">Insumos</p>
-          <p class="muted small">${p.insumos.replace(/\n/g,' · ')}</p>
+          <p class="muted small">${esc(p.insumos.replace(/\n/g,' · '))}</p>
           <p class="faint small" style="margin-top:.4rem">Método</p>
-          <p class="muted small">${p.method}</p>
+          <p class="muted small">${esc(p.method)}</p>
         </article>`).join('');
       if (window.lucide) lucide.createIcons();
       wrap.querySelectorAll('[data-remove-prep]').forEach(btn => {
@@ -1430,16 +1456,16 @@
       list.innerHTML = providers.map((p, idx) => `
         <article class="list-item">
           <div class="provider-line">
-            <h4>${p.name}</h4>
+            <h4>${esc(p.name)}</h4>
             <div class="inline-fields" style="align-items:center; gap:.4rem;">
-              <span class="provider-tag">${p.type}</span>
+              <span class="provider-tag">${esc(p.type)}</span>
               <button class="icon-btn" type="button" data-edit-provider="${idx}" aria-label="Editar proveedor" style="width:36px; height:36px;"><i data-lucide="pencil" style="width:16px;height:16px"></i></button>
               <button class="icon-btn" type="button" data-remove-provider="${idx}" aria-label="Eliminar proveedor" style="width:36px; height:36px;"><i data-lucide="trash-2" style="width:16px;height:16px"></i></button>
             </div>
           </div>
-          <p class="small muted">${p.contact || 'Sin contacto cargado aún'}</p>
-          <p class="small muted">${p.payment || 'Condiciones de pago sin definir'}</p>
-          <p class="small">${p.notes || ''}</p>
+          <p class="small muted">${esc(p.contact || 'Sin contacto cargado aún')}</p>
+          <p class="small muted">${esc(p.payment || 'Condiciones de pago sin definir')}</p>
+          <p class="small">${esc(p.notes)}</p>
         </article>`).join('');
       if (window.lucide) lucide.createIcons();
       list.querySelectorAll('[data-remove-provider]').forEach(btn => {
