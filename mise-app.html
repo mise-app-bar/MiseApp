@@ -307,7 +307,7 @@
       </section>
 
       <section class="screen" id="screen-inventario">
-        <div class="screen-head"><div><h2>Inventarios</h2><p>Tocá el número para cargar el stock (acepta decimales, ej. 1,5).</p></div></div>
+        <div class="screen-head"><div><h2>Inventarios</h2><p>Tocá el número para cargar el stock.</p></div></div>
         <details class="card add-panel" id="item-form-panel">
           <summary><i data-lucide="plus"></i> Agregar ítem</summary>
           <div class="grid-2">
@@ -443,7 +443,7 @@
           <div class="grid-2" style="margin-top:1rem;">
             <div class="field"><label for="provider-name">Nombre</label><input id="provider-name" class="input" placeholder="Contacto o vendedor" /></div>
             <div class="field"><label for="provider-company">Empresa</label><input id="provider-company" class="input" placeholder="Distribuidora" /></div>
-            <div class="field"><label for="provider-type">Rubro</label><select id="provider-type" class="select"><option>Licores</option><option>Cristalería</option><option>Insumos</option><option>Frutas</option><option>Herramientas</option><option>Otros</option></select></div>
+            <div class="field"><label for="provider-type">Rubro</label><select id="provider-type" class="select"><option>Licores</option><option>Cristalería</option><option>Insumos</option><option>Frutas y verduras</option><option>Herramientas</option><option>Otros</option></select></div>
             <div class="field"><label for="provider-email">Mail</label><input id="provider-email" class="input" type="email" inputmode="email" placeholder="ventas@distribuidora.com" /></div>
             <div class="field"><label for="provider-phone">Teléfono</label><input id="provider-phone" class="input" type="tel" inputmode="tel" placeholder="+54 9 11 1234-5678" /></div>
             <div class="field"><label for="provider-payment">Condiciones de pago</label><input id="provider-payment" class="input" placeholder="Contado / 30 días / transferencia" /></div>
@@ -1099,6 +1099,11 @@
       {name:'Proveedor pendiente 1', type:'Licores', contact:'', payment:'', notes:'Espacio listo para que el bar cargue su contacto habitual.'},
       {name:'Proveedor pendiente 2', type:'Cristalería', contact:'', payment:'', notes:'Ideal para monetizar luego con proveedores destacados.'}
     ]);
+    // El rubro "Frutas" pasó a llamarse "Frutas y verduras".
+    if (providers.some(p => p.type === 'Frutas')) {
+      providers.forEach(p => { if (p.type === 'Frutas') p.type = 'Frutas y verduras'; });
+      save('providers', providers);
+    }
     // El viejo campo único "Mail o teléfono" se separa en mail y teléfono.
     if (providers.some(p => 'contact' in p)) {
       providers.forEach(p => {
@@ -1396,7 +1401,10 @@
     let editingItemIndex = null;
     function renderInventory() {
       const list = document.getElementById('inventory-list');
-      const filtered = currentCategory === 'Todos' ? inventory : inventory.filter(item => item.category === currentCategory);
+      // Se muestra en orden alfabético: categoría en su orden fijo, después tipo (Gin antes que Vodka) y nombre.
+      const abc = (a, b) => String(a || '').localeCompare(String(b || ''), 'es', {sensitivity:'base'});
+      const filtered = (currentCategory === 'Todos' ? [...inventory] : inventory.filter(item => item.category === currentCategory))
+        .sort((a, b) => (INV_CATEGORIES.indexOf(a.category) - INV_CATEGORIES.indexOf(b.category)) || abc(a.sub, b.sub) || abc(a.name, b.name));
       if (!filtered.length) { list.innerHTML = '<div class="empty-state">Sin insumos en esta categoría todavía.</div>'; renderReorder(); return; }
       // Agrupado por tipo (ej. "Gin"); en "Todos" el título incluye la categoría (ej. "Alcohol · Gin").
       const groups = new Map();
