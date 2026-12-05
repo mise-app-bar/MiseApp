@@ -62,6 +62,8 @@
     /* Inicio tipo iPhone: íconos grandes, sin carpetas, todo a un toque */
     .tip-card { background:linear-gradient(180deg, color-mix(in srgb, var(--color-primary) 12%, var(--color-surface)) 0%, var(--color-surface) 100%); border:1px solid rgba(209,168,76,.18); border-radius:24px; padding:var(--space-5); display:grid; gap:var(--space-2); }
     .tip-card .eyebrow { margin-bottom:0; }
+    .tip-head { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); }
+    .tip-close { width:44px; height:44px; margin:-.6rem -.6rem -.6rem 0; display:grid; place-items:center; border-radius:14px; color:var(--color-text-muted); }
     .tip-card p { font-size:var(--text-base); line-height:1.5; min-height:4.5em; }
     .tip-next { justify-self:start; min-height:44px; padding:0 .25rem; color:var(--color-primary); font-weight:700; font-size:var(--text-sm); display:inline-flex; align-items:center; gap:.35rem; }
     .app-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:var(--space-6) var(--space-3); padding-top:var(--space-6); }
@@ -231,8 +233,11 @@
   <div class="app-shell" id="app-shell" hidden>
     <main id="contenido">
       <section class="screen active" id="screen-inicio">
-        <article class="tip-card" aria-live="polite">
-          <div class="eyebrow"><i data-lucide="lightbulb" style="width:14px;height:14px"></i> Tip de barra</div>
+        <article class="tip-card" id="tip-card" aria-live="polite">
+          <div class="tip-head">
+            <div class="eyebrow"><i data-lucide="lightbulb" style="width:14px;height:14px"></i> Tip de barra</div>
+            <button class="tip-close" type="button" id="tip-close" aria-label="Cerrar tip"><i data-lucide="x"></i></button>
+          </div>
           <p id="tip-text"></p>
           <button class="tip-next" type="button" id="tip-next">Otro tip <i data-lucide="arrow-right" style="width:16px;height:16px"></i></button>
         </article>
@@ -241,7 +246,7 @@
           <button class="app-tile" type="button" data-jump="screen-sop" style="--tile:#5fb3c9"><span class="app-icon"><i data-lucide="book-open"></i></span><strong>SOP</strong><small id="tile-sop-sub">Procedimientos</small></button>
           <button class="app-tile" type="button" data-jump="screen-inventario" style="--tile:#d1a84c"><span class="app-icon"><i data-lucide="boxes"></i></span><strong>Inventarios</strong><small>Stock y pedidos</small><span class="tile-badge" id="tile-inv-badge" hidden></span></button>
           <button class="app-tile" type="button" data-jump="screen-recetas" style="--tile:#e07a8c"><span class="app-icon"><i data-lucide="martini"></i></span><strong>Recetario</strong><small id="tile-recipes-sub">Cócteles</small></button>
-          <button class="app-tile" type="button" data-jump="screen-costos" style="--tile:#6f9fe8"><span class="app-icon"><i data-lucide="calculator"></i></span><strong>Calculador costos</strong><small>Costo por trago</small></button>
+          <button class="app-tile" type="button" data-jump="screen-costos" style="--tile:#6f9fe8"><span class="app-icon"><i data-lucide="calculator"></i></span><strong>Calculador costos</strong><small>Costo por cóctel</small></button>
           <button class="app-tile" type="button" data-jump="screen-abv" style="--tile:#a98be8"><span class="app-icon"><i data-lucide="flask-conical"></i></span><strong>Calculador ABV</strong><small>Graduación</small></button>
           <button class="app-tile" type="button" data-jump="screen-proveedores" style="--tile:#e39a5b"><span class="app-icon"><i data-lucide="truck"></i></span><strong>Proveedores</strong><small>Contactos</small></button>
           <button class="app-tile" type="button" data-jump="screen-notas" style="--tile:#c9b98f"><span class="app-icon"><i data-lucide="notebook-pen"></i></span><strong>Notas de turno</strong><small>Entre equipos</small></button>
@@ -303,7 +308,8 @@
           <summary><i data-lucide="plus"></i> Agregar ítem</summary>
           <div class="grid-2">
             <div class="field"><label for="new-item-category">Categoría</label><select id="new-item-category" class="select"></select></div>
-            <div class="field"><label for="new-item-name">Nombre</label><input id="new-item-name" class="input" list="item-suggestions" placeholder="Elegí o escribí" /><datalist id="item-suggestions"></datalist></div>
+            <div class="field"><label for="new-item-sub">Tipo (opcional)</label><input id="new-item-sub" class="input" list="sub-suggestions" placeholder="Ej.: Gin" /><datalist id="sub-suggestions"></datalist></div>
+            <div class="field" style="grid-column:1/-1;"><label for="new-item-name">Nombre</label><input id="new-item-name" class="input" list="item-suggestions" placeholder="Elegí o escribí" /><datalist id="item-suggestions"></datalist></div>
             <div class="field"><label for="new-item-stock">Stock actual</label><input id="new-item-stock" class="input" type="number" inputmode="decimal" placeholder="12" /></div>
             <div class="field"><label for="new-item-min">Stock mínimo</label><input id="new-item-min" class="input" type="number" inputmode="decimal" placeholder="4" /></div>
             <div class="field" style="grid-column:1/-1;"><label for="new-item-unit">Unidad</label><input id="new-item-unit" class="input" placeholder="Ej.: botellas, unidades, atados, kg" /></div>
@@ -400,22 +406,22 @@
       </section>
 
       <section class="screen" id="screen-costos">
-        <div class="screen-head"><div><h2>Calculador costos</h2><p>Costo por trago, costo porcentual y precio sugerido.</p></div></div>
+        <div class="screen-head"><div><h2>Calculador costos</h2><p>Costo por cóctel, costo porcentual y precio sugerido.</p></div></div>
         <article class="card">
           <div class="grid-2">
-            <div class="field"><label>Moneda</label><select id="currency-select" class="select"><option value="CLP">CLP $</option><option value="USD">USD $</option><option value="EUR">EUR €</option><option value="OTRA">Otra (sin formato)</option></select></div>
-            <div class="field"><label>Costo botella</label><input id="bottle-cost" class="input" type="number" value="22000" /></div>
+            <div class="field"><label>Moneda</label><select id="currency-select" class="select"><option value="ARS">ARS $ (pesos arg.)</option><option value="CLP">CLP $</option><option value="USD">USD $</option><option value="EUR">EUR €</option><option value="OTRA">Otra (sin formato)</option></select></div>
+            <div class="field"><label>Costo botella</label><input id="bottle-cost" class="input" type="number" value="35000" /></div>
             <div class="field"><label>Contenido botella (ml)</label><input id="bottle-ml" class="input" type="number" value="750" /></div>
             <div class="field"><label>Cantidad usada en receta (ml)</label><input id="pour-ml" class="input" type="number" value="60" /></div>
-            <div class="field"><label>Otros costos receta</label><input id="other-cost" class="input" type="number" value="800" /></div>
-            <div class="field"><label>Precio de venta</label><input id="sale-price" class="input" type="number" value="6900" /></div>
+            <div class="field"><label>Otros costos receta</label><input id="other-cost" class="input" type="number" value="1500" /></div>
+            <div class="field"><label>Precio de venta</label><input id="sale-price" class="input" type="number" value="15000" /></div>
             <div class="field"><label>% objetivo de costo</label><input id="target-cost" class="input" type="number" value="22" /></div>
           </div>
           <div class="actions" style="margin-top:1rem;"><button class="btn btn-primary" id="cost-calc">Calcular</button></div>
           <div class="grid-2" style="margin-top:1rem;">
-            <div class="card" style="padding:1rem;"><p class="faint small">Costo del cóctel</p><p class="calc-result" id="cocktail-cost">2,560</p></div>
-            <div class="card" style="padding:1rem;"><p class="faint small">Costo %</p><p class="calc-result" id="cost-percent">37.1%</p></div>
-            <div class="card" style="padding:1rem; grid-column:1/-1;"><p class="faint small">Precio sugerido</p><p class="calc-result" id="suggested-price">11,636</p></div>
+            <div class="card" style="padding:1rem;"><p class="faint small">Costo del cóctel</p><p class="calc-result" id="cocktail-cost">$ 4.300</p></div>
+            <div class="card" style="padding:1rem;"><p class="faint small">Costo %</p><p class="calc-result" id="cost-percent">28.7%</p></div>
+            <div class="card" style="padding:1rem; grid-column:1/-1;"><p class="faint small">Precio sugerido</p><p class="calc-result" id="suggested-price">$ 19.600</p></div>
           </div>
         </article>
       </section>
@@ -697,11 +703,11 @@
       {name:'Mojito', glass:'Vaso Highball', garnish:'Menta y rueda de lima', method:'Batido suave / Directo', history:'Clásico cubano popularizado por La Bodeguita del Medio.', difficulty:2, abv:12, time:'3 min', family:'Highball', ingredients:[['Ron Blanco',60],['Jugo de lima',22.5],['Syrup simple',22.5],['Soda','dash'],['Menta','al gusto']]},
       {name:'Tom Collins', glass:'Vaso Collins', garnish:'Rodaja de limón y cereza', method:'Batido / Completar', history:'Clásico londinense del siglo XIX.', difficulty:2, abv:12, time:'2 min', family:'Collins', ingredients:[['Gin',60],['Jugo de limón',30],['Syrup simple',15],['Soda','completar']]},
       {name:'Gin Fizz', glass:'Vaso Highball', garnish:'Rodaja de limón', method:'Batido / Completar', history:'Variante del Sour creada en Nueva Orleans.', difficulty:3, abv:11, time:'2 min', family:'Fizz', ingredients:[['Gin',45],['Jugo de limón',30],['Syrup simple',15],['Soda','completar']]},
-      {name:'Paloma', glass:'Vaso Highball', garnish:'Gajo de pomelo', method:'Directo', history:'Uno de los tragos más populares de México.', difficulty:1, abv:9, time:'1 min', family:'Highball', ingredients:[['Tequila Blanco',60],['Jugo de lima',15],['Soda de pomelo',100]]},
+      {name:'Paloma', glass:'Vaso Highball', garnish:'Gajo de pomelo', method:'Directo', history:'Uno de los cócteles más populares de México.', difficulty:1, abv:9, time:'1 min', family:'Highball', ingredients:[['Tequila Blanco',60],['Jugo de lima',15],['Soda de pomelo',100]]},
       {name:'Moscow Mule', glass:'Mug de cobre', garnish:'Gajo de lima', method:'Directo', history:'Creado en Estados Unidos en los años 40 para impulsar el vodka.', difficulty:1, abv:11, time:'1 min', family:'Mule', ingredients:[['Vodka',60],['Jugo de lima',15],['Ginger Beer',120]]},
       {name:'Gin Tonic', glass:'Copa balón', garnish:'Lima o botánicos', method:'Directo', history:'Nació en la India colonial británica del siglo XIX, cuando se mezclaba ginebra con agua tónica con quinina para prevenir la malaria.', difficulty:1, abv:8, time:'1 min', family:'Highball', ingredients:[['Gin',50],['Agua tónica',150]]},
       {name:"Dark 'n' Stormy", glass:'Vaso Highball', garnish:'Gajo de lima', method:'Directo', history:'Originario de Bermudas con ron Gosling\'s.', difficulty:1, abv:12, time:'1 min', family:'Highball', ingredients:[['Ron Oscuro',60],['Ginger Beer',120],['Jugo de lima',15]]},
-      {name:"Horse's Neck", glass:'Vaso Highball', garnish:'Twist largo de limón', method:'Directo', history:'Nació como trago sin alcohol a finales del siglo XIX; luego se popularizó con brandy o bourbon.', difficulty:1, abv:10, time:'1 min', family:'Highball', ingredients:[['Bourbon o Brandy',60],['Ginger Ale',120],['Angostura Bitters','2 dashes']]},
+      {name:"Horse's Neck", glass:'Vaso Highball', garnish:'Twist largo de limón', method:'Directo', history:'Nació como cóctel sin alcohol a finales del siglo XIX; luego se popularizó con brandy o bourbon.', difficulty:1, abv:10, time:'1 min', family:'Highball', ingredients:[['Bourbon o Brandy',60],['Ginger Ale',120],['Angostura Bitters','2 dashes']]},
       {name:'Cuba Libre', glass:'Vaso Highball', garnish:'Gajo de lima', method:'Directo', history:'Creado en Cuba tras la Guerra Hispano-Estadounidense.', difficulty:1, abv:11, time:'1 min', family:'Highball', ingredients:[['Ron Blanco',60],['Jugo de lima',15],['Cola',120]]},
       {name:'Mai Tai', glass:'Vaso Old Fashioned', garnish:'Menta y lima exprimida', method:'Batido', history:'Creado por Trader Vic en 1944, es uno de los pilares del tiki.', difficulty:3, abv:20, time:'3 min', family:'Tiki', ingredients:[['Ron Añejo',30],['Ron Blanco',30],['Curaçao',15],['Orgeat',15],['Jugo de lima',30]]},
       {name:'Piña Colada', glass:'Hurricane', garnish:'Piña y cereza', method:'Batido en licuadora', history:'Creada en Puerto Rico en la década de 1950.', difficulty:2, abv:13, time:'3 min', family:'Tropical', ingredients:[['Ron Blanco',30],['Crema de coco',30],['Jugo de piña',90]]},
@@ -747,7 +753,7 @@
       {name:'Caipiroska', glass:'Vaso Old Fashioned', garnish:'Gajos de lima', method:'Directo / Machacado', history:'Adaptación de la Caipirinha que reemplaza la cachaça por vodka.', difficulty:2, abv:20, time:'2 min', family:'Caipira', ingredients:[['Vodka',60],['Lima','½ unidad en gajos'],['Azúcar','2 cucharaditas']]},
       {name:"Queen's Park Swizzle", glass:'Vaso Highball', garnish:'Bouquet de menta y Angostura Bitters', method:'Swizzle', history:"Originario del Queen's Park Hotel de Trinidad y Tobago, es uno de los grandes clásicos del Caribe.", difficulty:3, abv:15, time:'3 min', family:'Swizzle', ingredients:[['Ron Añejo',60],['Jugo de lima',25],['Syrup simple',20],['Menta','8-10 hojas'],['Angostura Bitters','3 dashes']]},
       {name:'Bloody Mary', glass:'Vaso Highball', garnish:'Rama de apio y gajo de limón', method:'Directo', history:"Atribuido a Fernand Petiot en el Harry's New York Bar de París durante los años 20.", difficulty:2, abv:10, time:'2 min', family:'Savory', ingredients:[['Vodka',45],['Jugo de tomate',90],['Jugo de limón',15],['Salsa Worcestershire','3 dashes'],['Tabasco','2 dashes'],['Sal y pimienta','a gusto']]},
-      {name:'Fernandito', glass:'Vaso Highball', garnish:'Sin garnish', method:'Directo', history:'Fernet con cola: el trago más popular de Argentina, con Córdoba como capital indiscutida.', difficulty:1, abv:10, time:'1 min', family:'Highball', ingredients:[['Fernet Branca',50],['Cola',150]], steps:['Llenar el vaso highball con hielo.','Agregar el Fernet Branca.','Completar con cola volcándola despacio sobre el hielo para controlar la espuma.','Servir sin revolver de más.']},
+      {name:'Fernandito', glass:'Vaso Highball', garnish:'Sin garnish', method:'Directo', history:'Fernet con cola: el cóctel más popular de Argentina, con Córdoba como capital indiscutida.', difficulty:1, abv:10, time:'1 min', family:'Highball', ingredients:[['Fernet Branca',50],['Cola',150]], steps:['Llenar el vaso highball con hielo.','Agregar el Fernet Branca.','Completar con cola volcándola despacio sobre el hielo para controlar la espuma.','Servir sin revolver de más.']},
       {name:'Old Cuban', glass:'Copa Coupé', garnish:'Hoja de menta', method:'Batido / Completar con espumante', history:'Creado por Audrey Saunders en Nueva York a comienzos de los 2000; cruce entre Mojito y French 75.', difficulty:3, abv:14, time:'3 min', family:'Sparkling', ingredients:[['Ron Añejo',45],['Jugo de lima',22.5],['Syrup simple',30],['Menta','6-8 hojas'],['Angostura Bitters','2 dashes'],['Champagne',60]]},
       {name:'Carajillo', glass:'Vaso Old Fashioned', garnish:'Granos de café', method:'Batido', history:'De origen español; en México se popularizó la versión con Licor 43 y espresso sobre hielo.', difficulty:1, abv:12, time:'2 min', family:'After Dinner', ingredients:[['Licor 43',45],['Espresso',45]]},
       {name:'Amaretto Sour', glass:'Vaso Old Fashioned', garnish:'Twist de limón y cereza', method:'Batido', history:'Clásico de los años 70; la versión moderna de Jeffrey Morgenthaler suma bourbon para equilibrar el dulzor.', difficulty:3, abv:16, time:'3 min', family:'Sour', ingredients:[['Amaretto',45],['Bourbon',22.5],['Jugo de limón',30],['Syrup simple',7.5],['Clara de huevo','1']]},
@@ -1008,28 +1014,43 @@
     ];
     const sopItems = load('sops', []).filter(s => !OLD_DEFAULT_SOPS.some(d => d.title === s.title && d.body === s.body));
 
-    const INV_CATEGORIES = ['Líquidos','Insumos','Cristalería','Herramientas','Otros'];
+    const INV_CATEGORIES = ['Alcohol','Sin alcohol','Insumos','Cristalería','Herramientas','Otros'];
+    // Tipos dentro de cada categoría (la lista se agrupa por tipo; al cargar un ítem se puede elegir uno o escribir otro).
+    const INV_SUBS = {
+      'Alcohol': ['Gin','Whisk(e)y','Ron','Vodka','Tequila','Licores','Pisco'],
+      'Sin alcohol': ['Mixers','Jugos','Aperitivos']
+    };
     const INV_SUGGESTIONS = {
-      'Líquidos': ['Gin London Dry','Vodka','Ron blanco','Ron añejo','Ron oscuro','Tequila blanco','Mezcal','Pisco','Cachaça','Bourbon','Rye whiskey','Scotch whisky','Cognac','Campari','Aperol','Vermouth rosso','Vermouth seco','Triple sec','Cointreau','Fernet Branca','Licor de café','Maraschino','Amaretto','Prosecco','Champagne','Vino blanco','Agua tónica','Soda','Ginger beer','Ginger ale','Cola','Angostura Bitters'],
+      'Alcohol': ['Mezcal','Cachaça','Bourbon','Rye whiskey','Cognac','Vermouth seco','Triple sec','Licor de café','Maraschino','Amaretto','Prosecco','Champagne','Vino blanco','Angostura Bitters'],
+      'Sin alcohol': ['Agua tónica','Soda','Ginger beer','Agua mineral','Jugo de pomelo','Jugo de piña'],
       'Insumos': ['Limones','Limas','Naranjas','Pomelos','Menta','Albahaca','Azúcar','Syrup simple','Syrup de miel','Granadina','Orgeat','Puré de maracuyá','Jugo de piña','Jugo de arándano','Jugo de tomate','Crema','Huevos','Hielo en cubos','Hielo frappé','Sal','Café espresso'],
       'Cristalería': ['Copas coupé','Copas martini','Copas flauta','Copas de vino','Copas balón','Vasos highball','Vasos collins','Vasos old fashioned','Vasos hurricane','Mugs de cobre','Jarras'],
       'Herramientas': ['Cocteleras','Vasos mezcladores','Bar spoons','Jiggers','Coladores hawthorne','Coladores finos','Morteros','Pinzas','Palas de hielo','Cuchillos','Tablas de corte','Peladores','Exprimidores','Dosificadores','Sacacorchos'],
       'Otros': ['Garnish deshidratado','Cerezas Luxardo','Aceitunas','Flores comestibles','Sorbetes','Servilletas','Posavasos','Palillos','Velas']
     };
-    const defaultUnitFor = cat => cat === 'Líquidos' ? 'botellas' : 'unidades';
+    const defaultUnitFor = cat => cat === 'Alcohol' ? 'botellas' : 'unidades';
+    // Bajo el mínimo solo si el bar definió un mínimo (los ítems precargados arrancan sin contar: stock 0, mínimo 0).
+    const isLow = i => Number(i.min) > 0 && Number(i.stock) <= Number(i.min);
+    const invPreset = (category, sub, unit, names) => names.map(name => ({name, category, sub, stock:0, min:0, unit}));
     const inventory = load('inventory', [
-      {name:'Gin London Dry', category:'Líquidos', stock:3, min:4, unit:'botellas'},
-      {name:'Pisco transparente', category:'Líquidos', stock:8, min:4, unit:'botellas'},
-      {name:'Vodka premium', category:'Líquidos', stock:5, min:4, unit:'botellas'},
-      {name:'Campari', category:'Líquidos', stock:2, min:3, unit:'botellas'},
+      ...invPreset('Alcohol', 'Gin', 'botellas', ['Tanqueray Ten','Tanqueray London Dry','Tanqueray Flor de Sevilla','Beefeater 24','Beefeater London Dry','Bombay Sapphire','Star of Bombay',"Gordon's London Dry",'Monkey 47']),
+      ...invPreset('Alcohol', 'Whisk(e)y', 'botellas', ['Johnnie Walker Gold Label','Johnnie Walker Black Label','Johnnie Walker Green Label','Chivas Regal 12 años','Chivas Regal XV','Chivas Regal Royal Salute','Jameson',"Jack Daniel's Old No. 7","Jack Daniel's Single Barrel","Jack Daniel's Gentleman Jack",'Glenfiddich 12','Glenfiddich 18','Macallan 12','Macallan Ruby',"Maker's Mark"]),
+      ...invPreset('Alcohol', 'Ron', 'botellas', ['Havana Club 7 años','Havana Club 3 años','Bacardí Superior','Bacardí 8 años','Appleton 8 años','Appleton 12 años','Diplomático Mantuano','Diplomático Reserva']),
+      ...invPreset('Alcohol', 'Vodka', 'botellas', ['Ketel One','Absolut Blue','Absolut Level','Absolut Citron','Grey Goose','Belvedere','Stolichnaya',"Tito's",'Smirnoff','Sernova']),
+      ...invPreset('Alcohol', 'Tequila', 'botellas', ['Don Julio Reposado','Don Julio Blanco','Don Julio 1942','Olmeca Blanco','El Jimador','Patrón','Casamigos','José Cuervo']),
+      ...invPreset('Alcohol', 'Licores', 'botellas', ['Fernet Branca','Fernet 1882','Campari','Aperol','Cynar','Yerbatero','Vermut Único','Vermut La Fuerza','Vermut Carpano','Vermut Cinzano','Hierro Quina','Hesperidina','Grand Marnier','Cointreau','St-Germain','Strega','Licor 43','Tía María','Borghetti']),
+      ...invPreset('Alcohol', 'Pisco', 'botellas', ['Capel','Mistral 40°','Mistral Nobel','Profeta']),
+      ...invPreset('Sin alcohol', 'Mixers', 'unidades', ['VAR','Coca-Cola','Sprite','Fanta','Tónica Santa Quina','Tónica Schweppes','Tónica Schweppes Zero','Pulpo Blanco Ginger Ale','Pulpo Blanco Tónica']),
+      ...invPreset('Sin alcohol', 'Jugos', 'litros', ['Jugo de naranja','Jugo de limón','Jugo de arándano']),
+      ...invPreset('Sin alcohol', 'Aperitivos', 'botellas', ['La Fuerza sin alcohol','Heredero','Beefeater 0.0%','Tanqueray 0.0%']),
       {name:'Copas coupé', category:'Cristalería', stock:18, min:20, unit:'unidades'},
       {name:'Highball', category:'Cristalería', stock:32, min:24, unit:'unidades'},
       {name:'Limas', category:'Insumos', stock:20, min:24, unit:'unidades'},
       {name:'Menta', category:'Insumos', stock:4, min:6, unit:'atados'}
     ]);
-    // "Destilados" pasó a llamarse "Líquidos"; categorías desconocidas van a "Otros".
+    // "Destilados" y luego "Líquidos" pasaron a "Alcohol"; categorías desconocidas van a "Otros".
     if (inventory.some(i => !INV_CATEGORIES.includes(i.category))) {
-      inventory.forEach(i => { if (i.category === 'Destilados') i.category = 'Líquidos'; else if (!INV_CATEGORIES.includes(i.category)) i.category = 'Otros'; });
+      inventory.forEach(i => { if (i.category === 'Destilados' || i.category === 'Líquidos') i.category = 'Alcohol'; else if (!INV_CATEGORIES.includes(i.category)) i.category = 'Otros'; });
       save('inventory', inventory);
     }
 
@@ -1068,17 +1089,17 @@
     });
 
     const TIPS = [
-      'El hielo es un ingrediente. Hielo húmedo o viejo diluye de más y cambia el trago; reponelo antes del pico.',
-      'Antes de abrir, probá cada jugo y cada syrup. Un cítrico pasado arruina veinte tragos en una noche.',
+      'El hielo es un ingrediente. Hielo húmedo o viejo diluye de más y cambia el cóctel; reponelo antes del pico.',
+      'Antes de abrir, probá cada jugo y cada syrup. Un cítrico pasado arruina veinte cócteles en una noche.',
       'Medí con jigger aunque tengas buen pulso. La consistencia es lo que hace que un cliente vuelva a pedir lo mismo.',
       'Etiquetá cada producción con fecha y responsable. Lo que no tiene etiqueta, no se usa.',
       'Rotación FIFO: lo primero que entra es lo primero que sale. Ubicá la mercadería nueva atrás.',
-      'Una estación ordenada ahorra segundos por trago. En un pico de 200 tragos, son minutos.',
-      'Enfriá la copa antes de servir un trago sin hielo. Una copa tibia calienta el cóctel en segundos.',
+      'Una estación ordenada ahorra segundos por cóctel. En un pico de 200 cócteles, son minutos.',
+      'Enfriá la copa antes de servir un cóctel sin hielo. Una copa tibia lo calienta en segundos.',
       'Registrá roturas y mermas en el mismo turno. El costo real del bar se construye con esos datos.',
-      'Si un producto se agota, avisá al salón en el momento. Ofrecer algo que no hay le cuesta la mesa al mozo.',
-      'Revisá el costo por trago cada vez que sube el precio de una botella. El margen se pierde de a poco.',
-      'Tragos con cítricos: shake fuerte y corto. Tragos solo de destilados: stir largo y paciente.',
+      'Si un producto se agota, avisá al salón en el momento. Ofrecer algo que no hay le cuesta la mesa al camarero.',
+      'Revisá el costo por cóctel cada vez que sube el precio de una botella. El margen se pierde de a poco.',
+      'Cócteles con cítricos: shake fuerte y corto. Cócteles solo de destilados: stir largo y paciente.',
       'El garnish es la primera impresión. Cortalo antes del servicio y guardalo tapado y frío.',
       'Dejá una nota clara para el turno siguiente. Lo que no se escribe, se olvida.',
       'Armá el speed rail con lo que más sale. Revisá las ventas y reordenalo cada temporada.',
@@ -1092,8 +1113,17 @@
     let tipIdx = Math.floor(Math.random() * TIPS.length);
     function showTip() { document.getElementById('tip-text').textContent = TIPS[tipIdx]; }
     document.getElementById('tip-next').addEventListener('click', () => { tipIdx = (tipIdx + 1) % TIPS.length; showTip(); });
+    // El tip cerrado no vuelve hasta la próxima jornada (el día de barra cambia a las 6 am, no a medianoche, para no reaparecer en pleno servicio).
+    const TIP_CLOSED_KEY = 'mise-tip-closed';
+    const barDay = () => new Date(Date.now() - 6 * 3600e3).toDateString();
+    const tipCard = document.getElementById('tip-card');
+    tipCard.hidden = localStorage.getItem(TIP_CLOSED_KEY) === barDay();
+    document.getElementById('tip-close').addEventListener('click', () => {
+      localStorage.setItem(TIP_CLOSED_KEY, barDay());
+      tipCard.hidden = true;
+    });
     function renderHome() {
-      const lows = inventory.filter(i => i.stock <= i.min).length;
+      const lows = inventory.filter(isLow).length;
       const badge = document.getElementById('tile-inv-badge');
       badge.hidden = !lows;
       badge.textContent = lows;
@@ -1316,18 +1346,23 @@
       const list = document.getElementById('inventory-list');
       const filtered = currentCategory === 'Todos' ? inventory : inventory.filter(item => item.category === currentCategory);
       if (!filtered.length) { list.innerHTML = '<div class="empty-state">Sin insumos en esta categoría todavía.</div>'; renderReorder(); return; }
-      list.innerHTML = filtered.map((item) => {
+      // Agrupado por tipo (ej. "Gin"); en "Todos" el título incluye la categoría (ej. "Alcohol · Gin").
+      const groups = new Map();
+      filtered.forEach(item => {
+        const head = currentCategory === 'Todos' ? [item.category, item.sub].filter(Boolean).join(' · ') : (item.sub || '');
+        if (!groups.has(head)) groups.set(head, []);
+        groups.get(head).push(item);
+      });
+      list.innerHTML = [...groups].map(([head, items]) => (head ? `<div class="checklist-section-title">${esc(head)}</div>` : '') + items.map((item) => {
         const realIdx = inventory.indexOf(item);
-        const low = item.stock <= item.min;
+        const low = isLow(item);
+        const hasMin = Number(item.min) > 0;
         return `
           <article class="list-item">
             <div class="list-head">
-              <div>
-                <h4>${esc(item.name)}</h4>
-                <p class="muted small">${esc(item.category)}</p>
-              </div>
-              <div class="inline-fields" style="align-items:center; gap:.4rem;">
-                <span class="pill ${low ? 'low' : 'is-on'}">${low ? 'Bajo' : 'OK'}</span>
+              <h4>${esc(item.name)}</h4>
+              <div class="inline-fields" style="align-items:center; gap:.4rem; flex-wrap:nowrap;">
+                ${hasMin ? `<span class="pill ${low ? 'low' : 'is-on'}">${low ? 'Bajo' : 'OK'}</span>` : ''}
                 <button class="icon-btn" type="button" data-edit-item="${realIdx}" aria-label="Editar ítem"><i data-lucide="pencil" style="width:18px;height:18px"></i></button>
                 <button class="icon-btn" type="button" data-remove-item="${realIdx}" aria-label="Eliminar ítem"><i data-lucide="trash-2" style="width:18px;height:18px"></i></button>
               </div>
@@ -1339,10 +1374,10 @@
                 <button type="button" data-step-item="${realIdx}" data-step="1" aria-label="Sumar uno">+</button>
                 <span class="muted small">${esc(item.unit)}</span>
               </div>
-              <span class="faint small">Mínimo: ${esc(item.min)}</span>
+              <span class="faint small">${hasMin ? 'Mínimo: ' + esc(item.min) : 'Sin mínimo'}</span>
             </div>
           </article>`;
-      }).join('');
+      }).join('')).join('');
       if (window.lucide) lucide.createIcons();
       list.querySelectorAll('[data-step-item]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1370,6 +1405,7 @@
           document.getElementById('new-item-name').value = item.name;
           document.getElementById('new-item-category').value = item.category;
           fillItemSuggestions();
+          document.getElementById('new-item-sub').value = item.sub || '';
           document.getElementById('new-item-stock').value = item.stock;
           document.getElementById('new-item-min').value = item.min;
           document.getElementById('new-item-unit').value = item.unit;
@@ -1382,7 +1418,7 @@
     }
     function resetItemForm() {
       editingItemIndex = null;
-      ['new-item-name','new-item-stock','new-item-min','new-item-unit'].forEach(id => document.getElementById(id).value='');
+      ['new-item-name','new-item-sub','new-item-stock','new-item-min','new-item-unit'].forEach(id => document.getElementById(id).value='');
       document.getElementById('add-item').textContent = 'Agregar ítem';
     }
     const inventoryFilters = document.getElementById('inventory-filters');
@@ -1401,6 +1437,8 @@
     function fillItemSuggestions() {
       const cat = itemCategorySelect.value;
       document.getElementById('item-suggestions').innerHTML = (INV_SUGGESTIONS[cat] || []).map(n => `<option value="${esc(n)}"></option>`).join('');
+      const subs = [...new Set([...(INV_SUBS[cat] || []), ...inventory.filter(i => i.category === cat && i.sub).map(i => i.sub)])];
+      document.getElementById('sub-suggestions').innerHTML = subs.map(n => `<option value="${esc(n)}"></option>`).join('');
       document.getElementById('new-item-unit').placeholder = `Ej.: ${defaultUnitFor(cat)}`;
     }
     itemCategorySelect.addEventListener('change', fillItemSuggestions);
@@ -1411,22 +1449,27 @@
       const stock = Number(document.getElementById('new-item-stock').value || 0);
       const min = Number(document.getElementById('new-item-min').value || 0);
       const unit = document.getElementById('new-item-unit').value.trim() || defaultUnitFor(category);
+      const sub = document.getElementById('new-item-sub').value.trim();
       if (!name) return;
+      const record = {name, category, sub, stock, min, unit};
       if (editingItemIndex !== null) {
-        inventory[editingItemIndex] = {name, category, stock, min, unit};
+        inventory[editingItemIndex] = record;
       } else {
-        inventory.unshift({name, category, stock, min, unit});
+        // Un ítem nuevo va al final de su grupo (misma categoría y tipo), así la lista no se desordena.
+        let at = -1;
+        inventory.forEach((i, k) => { if (i.category === category && (i.sub || '') === sub) at = k; });
+        if (at > -1) inventory.splice(at + 1, 0, record); else inventory.unshift(record);
       }
       save('inventory', inventory);
       resetItemForm();
       renderInventory();
     });
     function orderTextPlain() {
-      const lows = inventory.filter(i => i.stock <= i.min);
+      const lows = inventory.filter(isLow);
       return lows.length ? 'Hola, necesito reponer los siguientes productos para barra:\n\n' + lows.map(i => `- ${i.name}: stock actual ${i.stock} ${i.unit}, sugerido reponer`).join('\n') : 'Sin faltantes críticos por ahora.';
     }
     function renderReorder() {
-      const lows = inventory.filter(i => i.stock <= i.min);
+      const lows = inventory.filter(isLow);
       document.getElementById('reorder-list').innerHTML = lows.length ? lows.map(i => `<div class="list-item"><strong>${esc(i.name)}</strong><span class="muted small">Stock ${esc(i.stock)} / mínimo ${esc(i.min)}</span></div>`).join('') : '<div class="empty-state">No hay faltantes críticos en este momento.</div>';
     }
     function sendByMail(subject, text) { window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`; }
@@ -1444,13 +1487,13 @@
     function inventoryTextPlain() {
       return `Inventario de barra (${todayIso()})\n` + INV_CATEGORIES.map(cat => {
         const items = inventory.filter(i => i.category === cat);
-        return items.length ? `\n${cat.toUpperCase()}\n` + items.map(i => `- ${i.name}: ${i.stock} ${i.unit}${i.stock <= i.min ? ' (bajo el mínimo de ' + i.min + ')' : ''}`).join('\n') : '';
+        return items.length ? `\n${cat.toUpperCase()}\n` + items.map(i => `- ${i.sub ? i.sub + ' ' : ''}${i.name}: ${i.stock} ${i.unit}${isLow(i) ? ' (bajo el mínimo de ' + i.min + ')' : ''}`).join('\n') : '';
       }).join('\n');
     }
     // Planilla CSV con ";" y BOM para que Excel en español la abra con columnas y acentos correctos.
     document.getElementById('inv-download').addEventListener('click', () => {
       const cell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-      const rows = [['Categoría','Ítem','Stock','Mínimo','Unidad','Estado'], ...inventory.map(i => [i.category, i.name, i.stock, i.min, i.unit, i.stock <= i.min ? 'Bajo' : 'OK'])];
+      const rows = [['Categoría','Tipo','Ítem','Stock','Mínimo','Unidad','Estado'], ...inventory.map(i => [i.category, i.sub || '', i.name, i.stock, i.min, i.unit, isLow(i) ? 'Bajo' : (Number(i.min) > 0 ? 'OK' : 'Sin mínimo')])];
       downloadFile(`inventario-${todayIso()}.csv`, '﻿' + rows.map(r => r.map(cell).join(';')).join('\r\n'), 'text/csv;charset=utf-8');
     });
     document.getElementById('inv-whatsapp').addEventListener('click', () => sendByWhatsApp(inventoryTextPlain()));
@@ -1690,7 +1733,7 @@
       document.getElementById('abv-result').textContent = `${abv.toFixed(1)}%`;
     });
 
-    const currencyLocales = { CLP: ['es-CL','CLP'], USD: ['en-US','USD'], EUR: ['de-DE','EUR'] };
+    const currencyLocales = { ARS: ['es-AR','ARS'], CLP: ['es-CL','CLP'], USD: ['en-US','USD'], EUR: ['de-DE','EUR'] };
     function currency(n){
       const code = document.getElementById('currency-select').value;
       const conf = currencyLocales[code];
@@ -1707,13 +1750,15 @@
       const liquidCost = (bottleCost / bottleMl) * pourMl;
       const total = liquidCost + other;
       const percent = (total / sale) * 100;
-      const suggested = total / target;
+      // Precio de carta: redondeado hacia arriba (a la centena en pesos) para no pasarse del % de costo objetivo.
+      const roundStep = ['ARS','CLP'].includes(document.getElementById('currency-select').value) ? 100 : 1;
+      const suggested = Math.ceil(total / target / roundStep) * roundStep;
       document.getElementById('cocktail-cost').textContent = currency(total);
       document.getElementById('cost-percent').textContent = `${percent.toFixed(1)}%`;
       document.getElementById('suggested-price').textContent = currency(suggested);
     }
     document.getElementById('cost-calc').addEventListener('click', calcCost);
-    document.getElementById('currency-select').value = load('currency', 'CLP');
+    document.getElementById('currency-select').value = load('currency', 'ARS');
     document.getElementById('currency-select').addEventListener('change', (e) => { save('currency', e.target.value); calcCost(); });
 
     let editingProviderIndex = null;
@@ -1795,7 +1840,7 @@
         'custom-recipes': customRecipes,
         'prep-items': prepItems,
         notes: load('notes',''),
-        currency: load('currency','CLP'),
+        currency: load('currency','ARS'),
         unit: load('unit','ml')
       };
       downloadFile(`mise-app-backup-${todayIso()}.json`, JSON.stringify(backup, null, 2), 'application/json');
