@@ -99,9 +99,15 @@
     .sop-body h6 { font-size:var(--text-sm); margin-top:.35rem; }
     .sop-body ul { padding-left:1.1rem; display:grid; gap:.3rem; color:var(--color-text-muted); }
     .sop-gold { padding:.85rem; border-radius:14px; background:var(--color-primary-highlight); color:var(--color-text); }
-    .stepper { display:inline-flex; align-items:center; gap:.35rem; }
-    .stepper button { width:44px; height:44px; border-radius:14px; background:var(--color-surface); border:1px solid rgba(255,255,255,.1); font-size:1.35rem; font-weight:700; line-height:1; }
-    .stepper strong { min-width:2.5ch; text-align:center; font-size:var(--text-lg); }
+    .stock-input { width:5.5ch; min-height:44px; padding:.3rem .4rem; border-radius:14px; border:1px solid rgba(255,255,255,.14); background:var(--color-surface); color:var(--color-text); text-align:center; font-size:var(--text-lg); font-weight:700; flex:none; }
+    .stock-input.is-low { border-color:var(--color-error); color:#ffb7c1; }
+    .list-item.inv-row { display:flex; align-items:center; gap:.6rem; padding:.7rem .8rem; }
+    .inv-row h4 { flex:1; min-width:0; font-size:var(--text-base); overflow-wrap:anywhere; }
+    .inv-meta { flex:none; display:grid; line-height:1.25; text-align:left; min-width:6.5ch; }
+    .inv-meta .is-low { color:var(--color-error); font-weight:700; }
+    .inv-group-title { font-size:var(--text-lg); font-weight:700; color:var(--color-text); padding:var(--space-3) var(--space-1) 0; }
+    .inv-group-title:first-child { padding-top:0; }
+    .to-top { position:fixed; right:1rem; bottom:calc(1.4rem + env(safe-area-inset-bottom)); z-index:41; width:48px; height:48px; border-radius:50%; display:grid; place-items:center; background:var(--color-surface); border:1px solid rgba(255,255,255,.14); box-shadow:0 8px 24px rgba(0,0,0,.4); }
     .checklist-item.done span { color:var(--color-text-faint); text-decoration:line-through; }
     .screen { display:none; gap:var(--space-4); }
     .screen.active { display:grid; }
@@ -301,9 +307,7 @@
       </section>
 
       <section class="screen" id="screen-inventario">
-        <div class="screen-head"><div><h2>Inventarios</h2><p>Usá − y + para contar rápido.</p></div></div>
-        <div class="pill-row" id="inventory-filters"></div>
-        <div class="list" id="inventory-list"></div>
+        <div class="screen-head"><div><h2>Inventarios</h2><p>Tocá el número para cargar el stock (acepta decimales, ej. 1,5).</p></div></div>
         <details class="card add-panel" id="item-form-panel">
           <summary><i data-lucide="plus"></i> Agregar ítem</summary>
           <div class="grid-2">
@@ -312,10 +316,16 @@
             <div class="field" style="grid-column:1/-1;"><label for="new-item-name">Nombre</label><input id="new-item-name" class="input" list="item-suggestions" placeholder="Elegí o escribí" /><datalist id="item-suggestions"></datalist></div>
             <div class="field"><label for="new-item-stock">Stock actual</label><input id="new-item-stock" class="input" type="number" inputmode="decimal" placeholder="12" /></div>
             <div class="field"><label for="new-item-min">Stock mínimo</label><input id="new-item-min" class="input" type="number" inputmode="decimal" placeholder="4" /></div>
-            <div class="field" style="grid-column:1/-1;"><label for="new-item-unit">Unidad</label><input id="new-item-unit" class="input" placeholder="Ej.: botellas, unidades, atados, kg" /></div>
+            <div class="field"><label for="new-item-unit">Unidad</label><input id="new-item-unit" class="input" placeholder="Ej.: botellas, unidades, atados, kg" /></div>
+            <div class="field"><label for="new-item-provider">Proveedor</label><select id="new-item-provider" class="select"></select></div>
           </div>
-          <button class="btn btn-primary" id="add-item" style="margin-top:1rem;">Agregar ítem</button>
+          <div class="actions" style="margin-top:1rem;">
+            <button class="btn btn-primary" id="add-item">Agregar ítem</button>
+            <button class="btn btn-secondary" id="delete-item" type="button" hidden><i data-lucide="trash-2"></i> Eliminar ítem</button>
+          </div>
         </details>
+        <div class="pill-row" id="inventory-filters"></div>
+        <div class="list" id="inventory-list"></div>
         <article class="card">
           <h4>Inventario completo</h4>
           <p class="muted small">Descargalo como planilla o envialo como texto.</p>
@@ -431,10 +441,12 @@
         <article class="card">
           <div id="provider-list" class="list"></div>
           <div class="grid-2" style="margin-top:1rem;">
-            <div class="field"><label>Nombre</label><input id="provider-name" class="input" placeholder="Proveedor o distribuidor" /></div>
-            <div class="field"><label>Rubro</label><select id="provider-type" class="select"><option>Licores</option><option>Cristalería</option><option>Insumos</option><option>Frutas</option></select></div>
-            <div class="field"><label>Mail o teléfono</label><input id="provider-contact" class="input" placeholder="Sin datos aún" /></div>
-            <div class="field"><label>Condiciones de pago</label><input id="provider-payment" class="input" placeholder="Contado / 30 días / transferencia" /></div>
+            <div class="field"><label for="provider-name">Nombre</label><input id="provider-name" class="input" placeholder="Contacto o vendedor" /></div>
+            <div class="field"><label for="provider-company">Empresa</label><input id="provider-company" class="input" placeholder="Distribuidora" /></div>
+            <div class="field"><label for="provider-type">Rubro</label><select id="provider-type" class="select"><option>Licores</option><option>Cristalería</option><option>Insumos</option><option>Frutas</option><option>Herramientas</option><option>Otros</option></select></div>
+            <div class="field"><label for="provider-email">Mail</label><input id="provider-email" class="input" type="email" inputmode="email" placeholder="ventas@distribuidora.com" /></div>
+            <div class="field"><label for="provider-phone">Teléfono</label><input id="provider-phone" class="input" type="tel" inputmode="tel" placeholder="+54 9 11 1234-5678" /></div>
+            <div class="field"><label for="provider-payment">Condiciones de pago</label><input id="provider-payment" class="input" placeholder="Contado / 30 días / transferencia" /></div>
             <div class="field" style="grid-column:1/-1;"><label>Notas</label><textarea id="provider-notes" class="textarea" placeholder="Ej.: entrega lunes y jueves, responde mejor por WhatsApp..."></textarea></div>
           </div>
           <button class="btn btn-primary" id="add-provider" style="margin-top:1rem;">Agregar proveedor</button>
@@ -492,6 +504,7 @@
     </main>
 
     <button class="home-dock" type="button" id="home-dock" hidden><i data-lucide="house"></i> Inicio</button>
+    <button class="to-top" type="button" id="to-top" aria-label="Volver arriba" hidden><i data-lucide="arrow-up"></i></button>
 
     <div class="recipe-modal-backdrop" id="recipe-modal-backdrop" hidden>
       <article class="card recipe-modal" id="recipe-modal"></article>
@@ -1032,6 +1045,19 @@
     // Bajo el mínimo solo si el bar definió un mínimo (los ítems precargados arrancan sin contar: stock 0, mínimo 0).
     const isLow = i => Number(i.min) > 0 && Number(i.stock) <= Number(i.min);
     const invPreset = (category, sub, unit, names) => names.map(name => ({name, category, sub, stock:0, min:0, unit}));
+    // Insumos, cristalería y herramientas base (dic 2026): van en cuentas nuevas y se suman una vez a las existentes.
+    const INV_BASE_DEFAULTS = [
+      ...invPreset('Insumos', '', 'unidades', ['Limón','Lima','Naranja','Pomelo']),
+      ...invPreset('Insumos', '', 'atados', ['Menta']),
+      ...invPreset('Insumos', '', 'kg', ['Frutillas','Azúcar granulada','Azúcar mascabo']),
+      ...invPreset('Insumos', '', 'frascos', ['Cerezas','Aceitunas']),
+      ...invPreset('Insumos', '', 'kg', ['Ácido cítrico','Ácido málico']),
+      ...invPreset('Insumos', '', 'bolsas', ['Chips de roble','Chips de manzano']),
+      ...invPreset('Insumos', '', 'frascos', ['Pimienta negra','Pimienta verde']),
+      ...invPreset('Insumos', '', 'cargas', ['CO2']),
+      ...invPreset('Cristalería', '', 'unidades', ['Copa coupé','Copa martini','Copa Nick & Nora','Vaso highball','Vaso tumbler','Vaso rocks','Chupito','Copón gin','Copa vino blanco','Copa vino tinto','Vaso de agua','Vaso julep','Vaso moscow mule']),
+      ...invPreset('Herramientas', '', 'unidades', ['Coctelera boston tin','Coctelera parisina','Coctelera 3 cuerpos','Cuchara de bar','Jigger','Vaso mezclador','Mortero','Cuchillo punta','Cuchillo','Tabla para picar','Colador oruga','Colador julep','Colador fino','Pinza de hielo','Pinza de precisión'])
+    ];
     const inventory = load('inventory', [
       ...invPreset('Alcohol', 'Gin', 'botellas', ['Tanqueray Ten','Tanqueray London Dry','Tanqueray Flor de Sevilla','Beefeater 24','Beefeater London Dry','Bombay Sapphire','Star of Bombay',"Gordon's London Dry",'Monkey 47']),
       ...invPreset('Alcohol', 'Whisk(e)y', 'botellas', ['Johnnie Walker Gold Label','Johnnie Walker Black Label','Johnnie Walker Green Label','Chivas Regal 12 años','Chivas Regal XV','Chivas Regal Royal Salute','Jameson',"Jack Daniel's Old No. 7","Jack Daniel's Single Barrel","Jack Daniel's Gentleman Jack",'Glenfiddich 12','Glenfiddich 18','Macallan 12','Macallan Ruby',"Maker's Mark"]),
@@ -1043,11 +1069,23 @@
       ...invPreset('Sin alcohol', 'Mixers', 'unidades', ['VAR','Coca-Cola','Sprite','Fanta','Tónica Santa Quina','Tónica Schweppes','Tónica Schweppes Zero','Pulpo Blanco Ginger Ale','Pulpo Blanco Tónica']),
       ...invPreset('Sin alcohol', 'Jugos', 'litros', ['Jugo de naranja','Jugo de limón','Jugo de arándano']),
       ...invPreset('Sin alcohol', 'Aperitivos', 'botellas', ['La Fuerza sin alcohol','Heredero','Beefeater 0.0%','Tanqueray 0.0%']),
-      {name:'Copas coupé', category:'Cristalería', stock:18, min:20, unit:'unidades'},
-      {name:'Highball', category:'Cristalería', stock:32, min:24, unit:'unidades'},
-      {name:'Limas', category:'Insumos', stock:20, min:24, unit:'unidades'},
-      {name:'Menta', category:'Insumos', stock:4, min:6, unit:'atados'}
+      ...INV_BASE_DEFAULTS
     ]);
+    if (!load('inv-base-defaults-added', false)) {
+      // Compara sin mayúsculas, acentos ni plural ("Copas coupé" = "Copa coupé") para no duplicar lo que el bar ya tiene.
+      const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/s\b/g, '').trim();
+      const have = new Set(inventory.map(i => i.category + '|' + norm(i.name)));
+      let added = false;
+      INV_BASE_DEFAULTS.forEach(d => {
+        if (have.has(d.category + '|' + norm(d.name))) return;
+        let at = -1;
+        inventory.forEach((i, k) => { if (i.category === d.category) at = k; });
+        if (at > -1) inventory.splice(at + 1, 0, {...d}); else inventory.push({...d});
+        added = true;
+      });
+      if (added) save('inventory', inventory);
+      save('inv-base-defaults-added', true);
+    }
     // "Destilados" y luego "Líquidos" pasaron a "Alcohol"; categorías desconocidas van a "Otros".
     if (inventory.some(i => !INV_CATEGORIES.includes(i.category))) {
       inventory.forEach(i => { if (i.category === 'Destilados' || i.category === 'Líquidos') i.category = 'Alcohol'; else if (!INV_CATEGORIES.includes(i.category)) i.category = 'Otros'; });
@@ -1061,6 +1099,16 @@
       {name:'Proveedor pendiente 1', type:'Licores', contact:'', payment:'', notes:'Espacio listo para que el bar cargue su contacto habitual.'},
       {name:'Proveedor pendiente 2', type:'Cristalería', contact:'', payment:'', notes:'Ideal para monetizar luego con proveedores destacados.'}
     ]);
+    // El viejo campo único "Mail o teléfono" se separa en mail y teléfono.
+    if (providers.some(p => 'contact' in p)) {
+      providers.forEach(p => {
+        if (!('contact' in p)) return;
+        const c = (p.contact || '').trim();
+        if (c.includes('@')) p.email = p.email || c; else if (c) p.phone = p.phone || c;
+        delete p.contact;
+      });
+      save('providers', providers);
+    }
 
     // Navegación tipo iPhone: Inicio con íconos → módulo → botón "Inicio" abajo (o el "atrás" del teléfono).
     const screens = [...document.querySelectorAll('.screen')];
@@ -1077,6 +1125,10 @@
     window.addEventListener('popstate', (e) => { closeRecipeDetail(); showScreen((e.state && e.state.screen) || 'screen-inicio'); });
     document.querySelectorAll('[data-jump]').forEach(btn => btn.addEventListener('click', () => openScreen(btn.dataset.jump)));
     homeDock.addEventListener('click', goHome);
+    // Botón "volver arriba": aparece al bajar bastante en listas largas.
+    const toTop = document.getElementById('to-top');
+    window.addEventListener('scroll', () => { toTop.hidden = window.scrollY < 600; }, {passive:true});
+    toTop.addEventListener('click', () => window.scrollTo({top:0, behavior:'smooth'}));
 
     const themeBtn = document.querySelector('[data-theme-toggle]');
     let theme = localStorage.getItem('mise-theme') || 'dark';
@@ -1353,48 +1405,33 @@
         if (!groups.has(head)) groups.set(head, []);
         groups.get(head).push(item);
       });
-      list.innerHTML = [...groups].map(([head, items]) => (head ? `<div class="checklist-section-title">${esc(head)}</div>` : '') + items.map((item) => {
+      list.innerHTML = [...groups].map(([head, items]) => (head ? `<div class="inv-group-title">${esc(head)}</div>` : '') + items.map((item) => {
         const realIdx = inventory.indexOf(item);
         const low = isLow(item);
         const hasMin = Number(item.min) > 0;
         return `
-          <article class="list-item">
-            <div class="list-head">
-              <h4>${esc(item.name)}</h4>
-              <div class="inline-fields" style="align-items:center; gap:.4rem; flex-wrap:nowrap;">
-                ${hasMin ? `<span class="pill ${low ? 'low' : 'is-on'}">${low ? 'Bajo' : 'OK'}</span>` : ''}
-                <button class="icon-btn" type="button" data-edit-item="${realIdx}" aria-label="Editar ítem"><i data-lucide="pencil" style="width:18px;height:18px"></i></button>
-                <button class="icon-btn" type="button" data-remove-item="${realIdx}" aria-label="Eliminar ítem"><i data-lucide="trash-2" style="width:18px;height:18px"></i></button>
-              </div>
+          <article class="list-item inv-row">
+            <h4>${esc(item.name)}</h4>
+            <input type="text" inputmode="decimal" class="stock-input ${low ? 'is-low' : ''}" data-stock-item="${realIdx}" value="${esc(item.stock)}" aria-label="Stock de ${esc(item.name)}">
+            <div class="inv-meta small">
+              <span class="muted">${esc(item.unit)}</span>
+              <span class="${low ? 'is-low' : 'faint'}">${hasMin ? 'mín. ' + esc(item.min) : 'sin mín.'}</span>
             </div>
-            <div class="provider-line">
-              <div class="stepper">
-                <button type="button" data-step-item="${realIdx}" data-step="-1" aria-label="Restar uno">−</button>
-                <strong>${esc(item.stock)}</strong>
-                <button type="button" data-step-item="${realIdx}" data-step="1" aria-label="Sumar uno">+</button>
-                <span class="muted small">${esc(item.unit)}</span>
-              </div>
-              <span class="faint small">${hasMin ? 'Mínimo: ' + esc(item.min) : 'Sin mínimo'}</span>
-            </div>
+            <button class="icon-btn" type="button" data-edit-item="${realIdx}" aria-label="Editar ítem"><i data-lucide="pencil" style="width:18px;height:18px"></i></button>
           </article>`;
       }).join('')).join('');
       if (window.lucide) lucide.createIcons();
-      list.querySelectorAll('[data-step-item]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const item = inventory[Number(btn.dataset.stepItem)];
-          item.stock = Math.max(0, Math.round((Number(item.stock) + Number(btn.dataset.step)) * 100) / 100);
+      list.querySelectorAll('[data-stock-item]').forEach(input => {
+        input.addEventListener('focus', () => input.select());
+        input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); });
+        input.addEventListener('change', () => {
+          const item = inventory[Number(input.dataset.stockItem)];
+          const val = parseFloat(input.value.replace(',', '.'));
+          if (!Number.isFinite(val) || val < 0) { input.value = item.stock; return; }
+          item.stock = Math.round(val * 100) / 100;
           save('inventory', inventory);
           renderInventory();
-        });
-      });
-      list.querySelectorAll('[data-remove-item]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          if (!confirm('¿Eliminar este ítem del inventario?')) return;
-          const idx = Number(btn.dataset.removeItem);
-          inventory.splice(idx, 1);
-          save('inventory', inventory);
-          if (editingItemIndex === idx) resetItemForm();
-          renderInventory();
+          renderHome();
         });
       });
       list.querySelectorAll('[data-edit-item]').forEach(btn => {
@@ -1409,7 +1446,10 @@
           document.getElementById('new-item-stock').value = item.stock;
           document.getElementById('new-item-min').value = item.min;
           document.getElementById('new-item-unit').value = item.unit;
+          fillItemProviders();
+          document.getElementById('new-item-provider').value = item.provider || '';
           document.getElementById('add-item').textContent = 'Guardar cambios';
+          document.getElementById('delete-item').hidden = false;
           document.getElementById('item-form-panel').open = true;
           document.getElementById('new-item-name').scrollIntoView({behavior:'smooth', block:'center'});
         });
@@ -1418,9 +1458,27 @@
     }
     function resetItemForm() {
       editingItemIndex = null;
-      ['new-item-name','new-item-sub','new-item-stock','new-item-min','new-item-unit'].forEach(id => document.getElementById(id).value='');
+      ['new-item-name','new-item-sub','new-item-stock','new-item-min','new-item-unit','new-item-provider'].forEach(id => document.getElementById(id).value='');
       document.getElementById('add-item').textContent = 'Agregar ítem';
+      document.getElementById('delete-item').hidden = true;
     }
+    // Desplegable con los proveedores guardados (se rearma cada vez que se abre el formulario).
+    function fillItemProviders() {
+      const sel = document.getElementById('new-item-provider');
+      const current = sel.value;
+      sel.innerHTML = '<option value="">Sin proveedor</option>' + providers.map(p => `<option value="${esc(p.name)}">${esc(p.name)}${p.company ? ' · ' + esc(p.company) : ''}</option>`).join('');
+      sel.value = current;
+    }
+    document.getElementById('item-form-panel').addEventListener('toggle', e => { if (e.target.open) fillItemProviders(); });
+    document.getElementById('delete-item').addEventListener('click', () => {
+      if (editingItemIndex === null || !confirm('¿Eliminar este ítem del inventario?')) return;
+      inventory.splice(editingItemIndex, 1);
+      save('inventory', inventory);
+      resetItemForm();
+      document.getElementById('item-form-panel').open = false;
+      renderInventory();
+      renderHome();
+    });
     const inventoryFilters = document.getElementById('inventory-filters');
     inventoryFilters.innerHTML = ['Todos', ...INV_CATEGORIES].map(c => `<button type="button" class="pill ${c === currentCategory ? 'is-on' : ''}" data-category="${c}">${c}</button>`).join('');
     inventoryFilters.querySelectorAll('[data-category]').forEach(btn => {
@@ -1450,10 +1508,12 @@
       const min = Number(document.getElementById('new-item-min').value || 0);
       const unit = document.getElementById('new-item-unit').value.trim() || defaultUnitFor(category);
       const sub = document.getElementById('new-item-sub').value.trim();
+      const provider = document.getElementById('new-item-provider').value;
       if (!name) return;
-      const record = {name, category, sub, stock, min, unit};
+      const record = {name, category, sub, stock, min, unit, provider};
       if (editingItemIndex !== null) {
         inventory[editingItemIndex] = record;
+        document.getElementById('item-form-panel').open = false;
       } else {
         // Un ítem nuevo va al final de su grupo (misma categoría y tipo), así la lista no se desordena.
         let at = -1;
@@ -1463,6 +1523,7 @@
       save('inventory', inventory);
       resetItemForm();
       renderInventory();
+      renderHome();
     });
     function orderTextPlain() {
       const lows = inventory.filter(isLow);
@@ -1493,7 +1554,7 @@
     // Planilla CSV con ";" y BOM para que Excel en español la abra con columnas y acentos correctos.
     document.getElementById('inv-download').addEventListener('click', () => {
       const cell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-      const rows = [['Categoría','Tipo','Ítem','Stock','Mínimo','Unidad','Estado'], ...inventory.map(i => [i.category, i.sub || '', i.name, i.stock, i.min, i.unit, isLow(i) ? 'Bajo' : (Number(i.min) > 0 ? 'OK' : 'Sin mínimo')])];
+      const rows = [['Categoría','Tipo','Ítem','Stock','Mínimo','Unidad','Proveedor','Estado'], ...inventory.map(i => [i.category, i.sub || '', i.name, i.stock, i.min, i.unit, i.provider || '', isLow(i) ? 'Bajo' : (Number(i.min) > 0 ? 'OK' : 'Sin mínimo')])];
       downloadFile(`inventario-${todayIso()}.csv`, '﻿' + rows.map(r => r.map(cell).join(';')).join('\r\n'), 'text/csv;charset=utf-8');
     });
     document.getElementById('inv-whatsapp').addEventListener('click', () => sendByWhatsApp(inventoryTextPlain()));
@@ -1768,18 +1829,39 @@
       list.innerHTML = providers.map((p, idx) => `
         <article class="list-item">
           <div class="provider-line">
-            <h4>${esc(p.name)}</h4>
+            <div><h4>${esc(p.name)}</h4>${p.company ? `<p class="small muted">${esc(p.company)}</p>` : ''}</div>
             <div class="inline-fields" style="align-items:center; gap:.4rem;">
               <span class="provider-tag">${esc(p.type)}</span>
               <button class="icon-btn" type="button" data-edit-provider="${idx}" aria-label="Editar proveedor" style="width:36px; height:36px;"><i data-lucide="pencil" style="width:16px;height:16px"></i></button>
               <button class="icon-btn" type="button" data-remove-provider="${idx}" aria-label="Eliminar proveedor" style="width:36px; height:36px;"><i data-lucide="trash-2" style="width:16px;height:16px"></i></button>
             </div>
           </div>
-          <p class="small muted">${esc(p.contact || 'Sin contacto cargado aún')}</p>
+          <p class="small muted">${esc([p.email, p.phone].filter(Boolean).join(' · ') || 'Sin contacto cargado aún')}</p>
           <p class="small muted">${esc(p.payment || 'Condiciones de pago sin definir')}</p>
-          <p class="small">${esc(p.notes)}</p>
+          ${p.notes ? `<p class="small">${esc(p.notes)}</p>` : ''}
+          <p class="small faint"><span class="provider-tag">Pro</span> Último pedido: ${p.lastOrder ? esc(new Date(p.lastOrder + 'T12:00').toLocaleDateString('es-AR')) : 'sin pedidos aún'}</p>
+          <div class="actions">
+            <button class="btn btn-secondary" type="button" data-order-mail="${idx}" ${p.email ? '' : 'disabled title="Cargá el mail del proveedor"'}><i data-lucide="mail"></i> Pedido por mail</button>
+            <button class="btn btn-secondary" type="button" data-order-wa="${idx}" ${p.phone ? '' : 'disabled title="Cargá el teléfono del proveedor"'}><i data-lucide="message-circle"></i> Pedido por WhatsApp</button>
+          </div>
         </article>`).join('');
       if (window.lucide) lucide.createIcons();
+      // Pedido al proveedor: lista los ítems bajo el mínimo que tienen asignado a este proveedor.
+      const providerOrderText = p => {
+        const lows = inventory.filter(i => isLow(i) && i.provider === p.name);
+        return `Hola ${p.name}, quería hacer un pedido:\n\n` + (lows.length ? lows.map(i => `- ${i.name}: stock actual ${i.stock} ${i.unit}`).join('\n') : '- ');
+      };
+      const markOrdered = idx => { providers[idx].lastOrder = todayIso(); save('providers', providers); renderProviders(); };
+      list.querySelectorAll('[data-order-mail]').forEach(btn => btn.addEventListener('click', () => {
+        const p = providers[Number(btn.dataset.orderMail)];
+        window.location.href = `mailto:${encodeURIComponent(p.email)}?subject=${encodeURIComponent('Pedido de barra')}&body=${encodeURIComponent(providerOrderText(p))}`;
+        markOrdered(Number(btn.dataset.orderMail));
+      }));
+      list.querySelectorAll('[data-order-wa]').forEach(btn => btn.addEventListener('click', () => {
+        const p = providers[Number(btn.dataset.orderWa)];
+        window.open(`https://wa.me/${p.phone.replace(/\D/g, '')}?text=${encodeURIComponent(providerOrderText(p))}`, '_blank');
+        markOrdered(Number(btn.dataset.orderWa));
+      }));
       list.querySelectorAll('[data-remove-provider]').forEach(btn => {
         btn.addEventListener('click', () => {
           const idx = Number(btn.dataset.removeProvider);
@@ -1795,10 +1877,12 @@
           const p = providers[idx];
           editingProviderIndex = idx;
           document.getElementById('provider-name').value = p.name;
+          document.getElementById('provider-company').value = p.company || '';
           document.getElementById('provider-type').value = p.type;
-          document.getElementById('provider-contact').value = p.contact;
-          document.getElementById('provider-payment').value = p.payment;
-          document.getElementById('provider-notes').value = p.notes;
+          document.getElementById('provider-email').value = p.email || '';
+          document.getElementById('provider-phone').value = p.phone || '';
+          document.getElementById('provider-payment').value = p.payment || '';
+          document.getElementById('provider-notes').value = p.notes || '';
           document.getElementById('add-provider').textContent = 'Guardar cambios';
           document.getElementById('provider-name').scrollIntoView({behavior:'smooth', block:'center'});
         });
@@ -1806,7 +1890,7 @@
     }
     function resetProviderForm() {
       editingProviderIndex = null;
-      ['provider-name','provider-contact','provider-payment','provider-notes'].forEach(id => document.getElementById(id).value='');
+      ['provider-name','provider-company','provider-email','provider-phone','provider-payment','provider-notes'].forEach(id => document.getElementById(id).value='');
       document.getElementById('add-provider').textContent = 'Agregar proveedor';
     }
     document.getElementById('add-provider').addEventListener('click', () => {
@@ -1814,12 +1898,18 @@
       if (!name) return;
       const record = {
         name,
+        company: document.getElementById('provider-company').value.trim(),
         type: document.getElementById('provider-type').value,
-        contact: document.getElementById('provider-contact').value.trim(),
+        email: document.getElementById('provider-email').value.trim(),
+        phone: document.getElementById('provider-phone').value.trim(),
         payment: document.getElementById('provider-payment').value.trim(),
         notes: document.getElementById('provider-notes').value.trim()
       };
       if (editingProviderIndex !== null) {
+        const prev = providers[editingProviderIndex];
+        record.lastOrder = prev.lastOrder;
+        // Si cambió el nombre, los ítems del inventario siguen apuntando a este proveedor.
+        if (prev.name !== name) { inventory.forEach(i => { if (i.provider === prev.name) i.provider = name; }); save('inventory', inventory); }
         providers[editingProviderIndex] = record;
       } else {
         providers.unshift(record);
