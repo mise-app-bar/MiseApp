@@ -250,7 +250,8 @@
         <nav class="app-grid" aria-label="Módulos">
           <button class="app-tile" type="button" data-jump="screen-checklists" style="--tile:#7cc46a"><span class="app-icon"><i data-lucide="clipboard-check"></i></span><strong>Checklists</strong><small>Apertura · Operación · Cierre</small></button>
           <button class="app-tile" type="button" data-jump="screen-sop" style="--tile:#5fb3c9"><span class="app-icon"><i data-lucide="book-open"></i></span><strong>SOP</strong><small id="tile-sop-sub">Procedimientos</small></button>
-          <button class="app-tile" type="button" data-jump="screen-inventario" style="--tile:#d1a84c"><span class="app-icon"><i data-lucide="boxes"></i></span><strong>Inventarios</strong><small>Stock y pedidos</small><span class="tile-badge" id="tile-inv-badge" hidden></span></button>
+          <button class="app-tile" type="button" data-jump="screen-inventario" style="--tile:#d1a84c"><span class="app-icon"><i data-lucide="boxes"></i></span><strong>Inventarios</strong><small>Stock</small><span class="tile-badge" id="tile-inv-badge" hidden></span></button>
+          <button class="app-tile" type="button" data-jump="screen-pedidos" style="--tile:#58b89a"><span class="app-icon"><i data-lucide="shopping-cart"></i></span><strong>Pedidos</strong><small>Por proveedor</small><span class="tile-badge" id="tile-orders-badge" hidden></span></button>
           <button class="app-tile" type="button" data-jump="screen-recetas" style="--tile:#e07a8c"><span class="app-icon"><i data-lucide="martini"></i></span><strong>Recetario</strong><small id="tile-recipes-sub">Cócteles</small></button>
           <button class="app-tile" type="button" data-jump="screen-costos" style="--tile:#6f9fe8"><span class="app-icon"><i data-lucide="calculator"></i></span><strong>Calculador costos</strong><small>Costo por cóctel</small></button>
           <button class="app-tile" type="button" data-jump="screen-abv" style="--tile:#a98be8"><span class="app-icon"><i data-lucide="flask-conical"></i></span><strong>Calculador ABV</strong><small>Graduación</small></button>
@@ -316,8 +317,9 @@
             <div class="field" style="grid-column:1/-1;"><label for="new-item-name">Nombre</label><input id="new-item-name" class="input" list="item-suggestions" placeholder="Elegí o escribí" /><datalist id="item-suggestions"></datalist></div>
             <div class="field"><label for="new-item-stock">Stock actual</label><input id="new-item-stock" class="input" type="number" inputmode="decimal" placeholder="12" /></div>
             <div class="field"><label for="new-item-min">Stock mínimo</label><input id="new-item-min" class="input" type="number" inputmode="decimal" placeholder="4" /></div>
+            <div class="field"><label for="new-item-ideal">Stock ideal</label><input id="new-item-ideal" class="input" type="number" inputmode="decimal" placeholder="Para sugerir el pedido" /></div>
             <div class="field"><label for="new-item-unit">Unidad</label><input id="new-item-unit" class="input" placeholder="Ej.: botellas, unidades, atados, kg" /></div>
-            <div class="field"><label for="new-item-provider">Proveedor</label><select id="new-item-provider" class="select"></select></div>
+            <div class="field" style="grid-column:1/-1;"><label for="new-item-provider">Proveedor</label><select id="new-item-provider" class="select"></select></div>
           </div>
           <div class="actions" style="margin-top:1rem;">
             <button class="btn btn-primary" id="add-item">Agregar ítem</button>
@@ -344,6 +346,28 @@
             <button class="btn btn-secondary" id="whatsapp-order"><i data-lucide="message-circle"></i> Enviar por WhatsApp</button>
             <button class="btn btn-secondary" id="copy-order"><i data-lucide="copy"></i> Copiar texto</button>
           </div>
+        </article>
+      </section>
+
+      <section class="screen" id="screen-pedidos">
+        <div class="screen-head"><div><h2>Pedidos</h2><p>Elegí el proveedor y cargá cuánto pedir.</p></div></div>
+        <article class="card">
+          <div class="field"><label for="order-provider">Proveedor</label><select id="order-provider" class="select"></select></div>
+          <p class="muted small" id="order-provider-info" style="margin-top:.5rem;"></p>
+          <div id="order-lines" class="list" style="margin-top:1rem;"></div>
+          <div class="field" style="margin-top:1rem;"><label for="order-add-item">Sumar otro ítem del inventario</label><input id="order-add-item" class="input" list="order-item-options" placeholder="Buscá por nombre" /><datalist id="order-item-options"></datalist></div>
+          <button class="btn btn-secondary" type="button" id="order-add-free" style="margin-top:.75rem;"><i data-lucide="plus"></i> Producto que no está en el inventario</button>
+          <div class="field" style="margin-top:1rem;"><label for="order-note">Nota para el proveedor (opcional)</label><input id="order-note" class="input" placeholder="Ej.: entregar antes de las 18" /></div>
+          <div class="actions" style="margin-top:1rem;">
+            <button class="btn btn-primary" type="button" id="order-send-wa"><i data-lucide="message-circle"></i> Enviar por WhatsApp</button>
+            <button class="btn btn-secondary" type="button" id="order-send-mail"><i data-lucide="mail"></i> Enviar por mail</button>
+            <button class="btn btn-secondary" type="button" id="order-copy"><i data-lucide="copy"></i> Copiar texto</button>
+          </div>
+        </article>
+        <article class="card">
+          <h4>Historial de pedidos <span class="provider-tag">Pro</span></h4>
+          <p class="muted small">Cuando llega la mercadería, marcalo como recibido y se suma al stock.</p>
+          <div id="order-history" class="list" style="margin-top:1rem;"></div>
         </article>
       </section>
 
@@ -405,33 +429,35 @@
       <section class="screen" id="screen-abv">
         <div class="screen-head"><div><h2>Calculador ABV</h2><p>Graduación alcohólica final del cóctel.</p></div></div>
         <article class="card">
-          <div class="grid-2">
-            <div class="field"><label>Alcohol total (ml)</label><input id="abv-alcohol-ml" class="input" type="number" value="60" /></div>
-            <div class="field"><label>Graduación promedio (%)</label><input id="abv-strength" class="input" type="number" value="40" /></div>
-            <div class="field" style="grid-column:1/-1;"><label>Volumen final del cóctel (ml)</label><input id="abv-total-ml" class="input" type="number" value="150" /></div>
+          <div id="abv-ingredients" class="list"></div>
+          <button class="btn btn-secondary" type="button" id="add-abv-ingredient" style="margin-top:1rem;"><i data-lucide="plus"></i> Agregar ingrediente</button>
+          <div class="list-item" style="margin-top:1rem;">
+            <div class="field"><label for="abv-dilution">Dilución de agua</label>
+              <select id="abv-dilution" class="select"><option value="7.5">7,5 ml</option><option value="15">15 ml</option><option value="22.5">22,5 ml</option><option value="30">30 ml</option></select>
+            </div>
           </div>
-          <button class="btn btn-primary" id="abv-calc" style="margin-top:1rem;">Calcular ABV</button>
-          <p class="calc-result" id="abv-result" style="margin-top:1rem;">16.0%</p>
+          <div class="actions" style="margin-top:1rem;"><button class="btn btn-primary" id="abv-calc">Calcular</button></div>
+          <div class="grid-2" style="margin-top:1rem;">
+            <div class="card" style="padding:1rem;"><p class="faint small">ABV final</p><p class="calc-result" id="abv-result">—</p></div>
+            <div class="card" style="padding:1rem;"><p class="faint small">Volumen final</p><p class="calc-result" id="abv-volume">—</p></div>
+          </div>
         </article>
       </section>
 
       <section class="screen" id="screen-costos">
         <div class="screen-head"><div><h2>Calculador costos</h2><p>Costo por cóctel, costo porcentual y precio sugerido.</p></div></div>
         <article class="card">
-          <div class="grid-2">
-            <div class="field"><label>Moneda</label><select id="currency-select" class="select"><option value="ARS">ARS $ (pesos arg.)</option><option value="CLP">CLP $</option><option value="USD">USD $</option><option value="EUR">EUR €</option><option value="OTRA">Otra (sin formato)</option></select></div>
-            <div class="field"><label>Costo botella</label><input id="bottle-cost" class="input" type="number" value="35000" /></div>
-            <div class="field"><label>Contenido botella (ml)</label><input id="bottle-ml" class="input" type="number" value="750" /></div>
-            <div class="field"><label>Cantidad usada en receta (ml)</label><input id="pour-ml" class="input" type="number" value="60" /></div>
-            <div class="field"><label>Otros costos receta</label><input id="other-cost" class="input" type="number" value="1500" /></div>
-            <div class="field"><label>Precio de venta</label><input id="sale-price" class="input" type="number" value="15000" /></div>
-            <div class="field"><label>% objetivo de costo</label><input id="target-cost" class="input" type="number" value="22" /></div>
+          <div id="cost-ingredients" class="list"></div>
+          <button class="btn btn-secondary" type="button" id="add-cost-ingredient" style="margin-top:1rem;"><i data-lucide="plus"></i> Agregar ingrediente</button>
+          <div class="grid-2" style="margin-top:1rem;">
+            <div class="field"><label for="sale-price">Precio de venta</label><input id="sale-price" class="input" type="number" inputmode="decimal" placeholder="15000" /></div>
+            <div class="field"><label for="target-cost">Porcentaje objetivo de costo</label><input id="target-cost" class="input" type="number" inputmode="decimal" value="22" /></div>
           </div>
           <div class="actions" style="margin-top:1rem;"><button class="btn btn-primary" id="cost-calc">Calcular</button></div>
           <div class="grid-2" style="margin-top:1rem;">
-            <div class="card" style="padding:1rem;"><p class="faint small">Costo del cóctel</p><p class="calc-result" id="cocktail-cost">$ 4.300</p></div>
-            <div class="card" style="padding:1rem;"><p class="faint small">Costo %</p><p class="calc-result" id="cost-percent">28.7%</p></div>
-            <div class="card" style="padding:1rem; grid-column:1/-1;"><p class="faint small">Precio sugerido</p><p class="calc-result" id="suggested-price">$ 19.600</p></div>
+            <div class="card" style="padding:1rem;"><p class="faint small">Costo del cóctel</p><p class="calc-result" id="cocktail-cost">—</p></div>
+            <div class="card" style="padding:1rem;"><p class="faint small">Costo %</p><p class="calc-result" id="cost-percent">—</p></div>
+            <div class="card" style="padding:1rem; grid-column:1/-1;"><p class="faint small">Precio sugerido</p><p class="calc-result" id="suggested-price">—</p></div>
           </div>
         </article>
       </section>
@@ -473,6 +499,13 @@
             <button class="btn btn-secondary" type="button" id="import-backup-btn"><i data-lucide="upload"></i> Restaurar copia</button>
           </div>
           <input type="file" id="import-backup-input" accept="application/json" style="display:none" />
+        </article>
+        <article class="card">
+          <div class="field">
+            <label for="currency-select">Moneda</label>
+            <select id="currency-select" class="select"><option value="ARS">ARS $</option><option value="USD">USD $</option><option value="EUR">EUR €</option><option value="OTRA">Otra (sin formato)</option></select>
+          </div>
+          <p class="muted small" style="margin-top:.75rem;">Se usa en el Calculador de costos.</p>
         </article>
         <article class="card">
           <div class="field">
@@ -1044,6 +1077,9 @@
     const defaultUnitFor = cat => cat === 'Alcohol' ? 'botellas' : 'unidades';
     // Bajo el mínimo solo si el bar definió un mínimo (los ítems precargados arrancan sin contar: stock 0, mínimo 0).
     const isLow = i => Number(i.min) > 0 && Number(i.stock) <= Number(i.min);
+    // Orden alfabético del inventario: categoría en su orden fijo, después tipo (Gin antes que Vodka) y nombre.
+    const abcEs = (a, b) => String(a || '').localeCompare(String(b || ''), 'es', {sensitivity:'base'});
+    const sortInv = list => [...list].sort((a, b) => (INV_CATEGORIES.indexOf(a.category) - INV_CATEGORIES.indexOf(b.category)) || abcEs(a.sub, b.sub) || abcEs(a.name, b.name));
     const invPreset = (category, sub, unit, names) => names.map(name => ({name, category, sub, stock:0, min:0, unit}));
     // Insumos, cristalería y herramientas base (dic 2026): van en cuentas nuevas y se suman una vez a las existentes.
     const INV_BASE_DEFAULTS = [
@@ -1099,6 +1135,8 @@
       {name:'Proveedor pendiente 1', type:'Licores', contact:'', payment:'', notes:'Espacio listo para que el bar cargue su contacto habitual.'},
       {name:'Proveedor pendiente 2', type:'Cristalería', contact:'', payment:'', notes:'Ideal para monetizar luego con proveedores destacados.'}
     ]);
+    // Pedidos enviados: {id, date, provider, channel, status 'enviado'|'recibido', receivedDate, note, lines:[{name, cat, unit, qty}]}.
+    const orders = load('orders', []);
     // El rubro "Frutas" pasó a llamarse "Frutas y verduras".
     if (providers.some(p => p.type === 'Frutas')) {
       providers.forEach(p => { if (p.type === 'Frutas') p.type = 'Frutas y verduras'; });
@@ -1122,6 +1160,7 @@
       screens.forEach(s => s.classList.toggle('active', s.id === id));
       homeDock.hidden = id === 'screen-inicio';
       if (id === 'screen-inicio') renderHome();
+      if (id === 'screen-pedidos') buildOrderDraft();
       window.scrollTo({top:0});
     }
     function openScreen(id) { history.pushState({screen:id}, ''); showScreen(id); }
@@ -1185,6 +1224,11 @@
       badge.hidden = !lows;
       badge.textContent = lows;
       badge.title = `${lows} ítem${lows === 1 ? '' : 's'} bajo el mínimo`;
+      const pendingOrders = orders.filter(o => o.status === 'enviado').length;
+      const ordersBadge = document.getElementById('tile-orders-badge');
+      ordersBadge.hidden = !pendingOrders;
+      ordersBadge.textContent = pendingOrders;
+      ordersBadge.title = `${pendingOrders} pedido${pendingOrders === 1 ? '' : 's'} sin recibir`;
       document.getElementById('tile-sop-sub').textContent = `${SOP_LIBRARY.length + sopItems.length} procedimientos`;
       document.getElementById('tile-recipes-sub').textContent = `${recipes.length + customRecipes.length} cócteles`;
     }
@@ -1401,10 +1445,7 @@
     let editingItemIndex = null;
     function renderInventory() {
       const list = document.getElementById('inventory-list');
-      // Se muestra en orden alfabético: categoría en su orden fijo, después tipo (Gin antes que Vodka) y nombre.
-      const abc = (a, b) => String(a || '').localeCompare(String(b || ''), 'es', {sensitivity:'base'});
-      const filtered = (currentCategory === 'Todos' ? [...inventory] : inventory.filter(item => item.category === currentCategory))
-        .sort((a, b) => (INV_CATEGORIES.indexOf(a.category) - INV_CATEGORIES.indexOf(b.category)) || abc(a.sub, b.sub) || abc(a.name, b.name));
+      const filtered = sortInv(currentCategory === 'Todos' ? inventory : inventory.filter(item => item.category === currentCategory));
       if (!filtered.length) { list.innerHTML = '<div class="empty-state">Sin insumos en esta categoría todavía.</div>'; renderReorder(); return; }
       // Agrupado por tipo (ej. "Gin"); en "Todos" el título incluye la categoría (ej. "Alcohol · Gin").
       const groups = new Map();
@@ -1453,6 +1494,7 @@
           document.getElementById('new-item-sub').value = item.sub || '';
           document.getElementById('new-item-stock').value = item.stock;
           document.getElementById('new-item-min').value = item.min;
+          document.getElementById('new-item-ideal').value = item.ideal || '';
           document.getElementById('new-item-unit').value = item.unit;
           fillItemProviders();
           document.getElementById('new-item-provider').value = item.provider || '';
@@ -1466,7 +1508,7 @@
     }
     function resetItemForm() {
       editingItemIndex = null;
-      ['new-item-name','new-item-sub','new-item-stock','new-item-min','new-item-unit','new-item-provider'].forEach(id => document.getElementById(id).value='');
+      ['new-item-name','new-item-sub','new-item-stock','new-item-min','new-item-ideal','new-item-unit','new-item-provider'].forEach(id => document.getElementById(id).value='');
       document.getElementById('add-item').textContent = 'Agregar ítem';
       document.getElementById('delete-item').hidden = true;
     }
@@ -1517,8 +1559,9 @@
       const unit = document.getElementById('new-item-unit').value.trim() || defaultUnitFor(category);
       const sub = document.getElementById('new-item-sub').value.trim();
       const provider = document.getElementById('new-item-provider').value;
+      const ideal = Number(document.getElementById('new-item-ideal').value || 0);
       if (!name) return;
-      const record = {name, category, sub, stock, min, unit, provider};
+      const record = {name, category, sub, stock, min, ideal, unit, provider};
       if (editingItemIndex !== null) {
         inventory[editingItemIndex] = record;
         document.getElementById('item-form-panel').open = false;
@@ -1533,12 +1576,14 @@
       renderInventory();
       renderHome();
     });
+    // Lista sin títulos de tipo: va por nombre.
+    const lowsByName = () => inventory.filter(isLow).sort((a, b) => abcEs(a.name, b.name));
     function orderTextPlain() {
-      const lows = inventory.filter(isLow);
+      const lows = lowsByName();
       return lows.length ? 'Hola, necesito reponer los siguientes productos para barra:\n\n' + lows.map(i => `- ${i.name}: stock actual ${i.stock} ${i.unit}, sugerido reponer`).join('\n') : 'Sin faltantes críticos por ahora.';
     }
     function renderReorder() {
-      const lows = inventory.filter(isLow);
+      const lows = lowsByName();
       document.getElementById('reorder-list').innerHTML = lows.length ? lows.map(i => `<div class="list-item"><strong>${esc(i.name)}</strong><span class="muted small">Stock ${esc(i.stock)} / mínimo ${esc(i.min)}</span></div>`).join('') : '<div class="empty-state">No hay faltantes críticos en este momento.</div>';
     }
     function sendByMail(subject, text) { window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`; }
@@ -1555,14 +1600,14 @@
     document.getElementById('whatsapp-order').addEventListener('click', () => sendByWhatsApp(orderTextPlain()));
     function inventoryTextPlain() {
       return `Inventario de barra (${todayIso()})\n` + INV_CATEGORIES.map(cat => {
-        const items = inventory.filter(i => i.category === cat);
+        const items = sortInv(inventory.filter(i => i.category === cat));
         return items.length ? `\n${cat.toUpperCase()}\n` + items.map(i => `- ${i.sub ? i.sub + ' ' : ''}${i.name}: ${i.stock} ${i.unit}${isLow(i) ? ' (bajo el mínimo de ' + i.min + ')' : ''}`).join('\n') : '';
       }).join('\n');
     }
     // Planilla CSV con ";" y BOM para que Excel en español la abra con columnas y acentos correctos.
     document.getElementById('inv-download').addEventListener('click', () => {
       const cell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-      const rows = [['Categoría','Tipo','Ítem','Stock','Mínimo','Unidad','Proveedor','Estado'], ...inventory.map(i => [i.category, i.sub || '', i.name, i.stock, i.min, i.unit, i.provider || '', isLow(i) ? 'Bajo' : (Number(i.min) > 0 ? 'OK' : 'Sin mínimo')])];
+      const rows = [['Categoría','Tipo','Ítem','Stock','Mínimo','Ideal','Unidad','Proveedor','Estado'], ...sortInv(inventory).map(i => [i.category, i.sub || '', i.name, i.stock, i.min, i.ideal || '', i.unit, i.provider || '', isLow(i) ? 'Bajo' : (Number(i.min) > 0 ? 'OK' : 'Sin mínimo')])];
       downloadFile(`inventario-${todayIso()}.csv`, '﻿' + rows.map(r => r.map(cell).join(';')).join('\r\n'), 'text/csv;charset=utf-8');
     });
     document.getElementById('inv-whatsapp').addEventListener('click', () => sendByWhatsApp(inventoryTextPlain()));
@@ -1793,40 +1838,80 @@
       ['new-prep-name','new-prep-insumos','new-prep-method'].forEach(id => document.getElementById(id).value = '');
       renderPrep();
     });
-    document.getElementById('abv-calc').addEventListener('click', () => {
-      const alcoholMl = Number(document.getElementById('abv-alcohol-ml').value || 0);
-      const strength = Number(document.getElementById('abv-strength').value || 0) / 100;
-      const totalMl = Number(document.getElementById('abv-total-ml').value || 1);
-      const pureAlcohol = alcoholMl * strength;
-      const abv = (pureAlcohol / totalMl) * 100;
-      document.getElementById('abv-result').textContent = `${abv.toFixed(1)}%`;
-    });
+    // Bloques de ingredientes de los calculadores (costos: 3, ABV: 2); se pueden sumar más.
+    // Los ejemplos grises van solo en el primero, para que los vacíos no parezcan cargados.
+    function addIngredientBlock(container, fields) {
+      const n = container.children.length + 1;
+      const block = document.createElement('div');
+      block.className = 'list-item calc-ingredient';
+      block.innerHTML = `<div class="grid-2">
+          <div class="field" style="grid-column:1/-1;"><label>Ingrediente ${n}</label><input class="input" data-ing="name" placeholder="${n === 1 ? 'Ej.: Gin' : 'Nombre'}" /></div>
+          ${fields.map(f => `<div class="field" ${f.full ? 'style="grid-column:1/-1;"' : ''}><label>${f.label}</label><input class="input" type="number" inputmode="decimal" data-ing="${f.key}" ${n === 1 ? `placeholder="${f.ph}"` : ''} /></div>`).join('')}
+        </div>`;
+      container.appendChild(block);
+    }
+    function setupIngredientBlocks(containerId, addBtnId, fields, initial = 3) {
+      const container = document.getElementById(containerId);
+      for (let k = 0; k < initial; k++) addIngredientBlock(container, fields);
+      document.getElementById(addBtnId).addEventListener('click', () => {
+        addIngredientBlock(container, fields);
+        container.lastElementChild.querySelector('input').focus();
+      });
+      return container;
+    }
+    const ingVal = (el, key) => Number(el.querySelector(`[data-ing="${key}"]`).value || 0);
 
-    const currencyLocales = { ARS: ['es-AR','ARS'], CLP: ['es-CL','CLP'], USD: ['en-US','USD'], EUR: ['de-DE','EUR'] };
+    // Calculador ABV: alcohol puro de cada ingrediente sobre el volumen total (ingredientes + agua de dilución).
+    const abvIngredients = setupIngredientBlocks('abv-ingredients', 'add-abv-ingredient', [
+      {key:'abv', label:'Graduación (%)', ph:40},
+      {key:'ml', label:'Cantidad utilizada (ml)', ph:60}
+    ], 2);
+    function calcAbv() {
+      let totalMl = 0, alcoholMl = 0;
+      const ingredientsMl = [...abvIngredients.children].reduce((s, el) => s + ingVal(el, 'ml'), 0);
+      if (ingredientsMl > 0) totalMl += Number(document.getElementById('abv-dilution').value);
+      [...abvIngredients.children].forEach(el => {
+        const ml = ingVal(el, 'ml');
+        totalMl += ml;
+        alcoholMl += ml * ingVal(el, 'abv') / 100;
+      });
+      document.getElementById('abv-result').textContent = totalMl > 0 ? `${(alcoholMl / totalMl * 100).toFixed(1)}%` : '—';
+      document.getElementById('abv-volume').textContent = totalMl > 0 ? `${Math.round(totalMl * 10) / 10} ml` : '—';
+    }
+    document.getElementById('abv-calc').addEventListener('click', calcAbv);
+    document.getElementById('screen-abv').addEventListener('input', calcAbv);
+
+    const currencyLocales = { ARS: ['es-AR','ARS'], USD: ['en-US','USD'], EUR: ['de-DE','EUR'] };
     function currency(n){
       const code = document.getElementById('currency-select').value;
       const conf = currencyLocales[code];
       if (!conf) return new Intl.NumberFormat().format(Math.round(n));
       return new Intl.NumberFormat(conf[0], { style:'currency', currency:conf[1], maximumFractionDigits:0 }).format(Math.round(n));
     }
+    // Calculador de costos.
+    const costIngredients = setupIngredientBlocks('cost-ingredients', 'add-cost-ingredient', [
+      {key:'cost', label:'Costo botella', ph:35000},
+      {key:'ml', label:'Contenido botella (ml)', ph:750},
+      {key:'pour', label:'Cantidad usada en receta (ml)', ph:60, full:true}
+    ]);
     function calcCost(){
-      const bottleCost = Number(document.getElementById('bottle-cost').value || 0);
-      const bottleMl = Number(document.getElementById('bottle-ml').value || 1);
-      const pourMl = Number(document.getElementById('pour-ml').value || 0);
-      const other = Number(document.getElementById('other-cost').value || 0);
-      const sale = Number(document.getElementById('sale-price').value || 1);
-      const target = Number(document.getElementById('target-cost').value || 1) / 100;
-      const liquidCost = (bottleCost / bottleMl) * pourMl;
-      const total = liquidCost + other;
-      const percent = (total / sale) * 100;
+      const total = [...costIngredients.children].reduce((sum, el) => {
+        const ml = ingVal(el, 'ml');
+        return sum + (ml > 0 ? ingVal(el, 'cost') / ml * ingVal(el, 'pour') : 0);
+      }, 0);
+      const sale = Number(document.getElementById('sale-price').value || 0);
+      const target = Number(document.getElementById('target-cost').value || 0) / 100;
       // Precio de carta: redondeado hacia arriba (a la centena en pesos) para no pasarse del % de costo objetivo.
-      const roundStep = ['ARS','CLP'].includes(document.getElementById('currency-select').value) ? 100 : 1;
-      const suggested = Math.ceil(total / target / roundStep) * roundStep;
-      document.getElementById('cocktail-cost').textContent = currency(total);
-      document.getElementById('cost-percent').textContent = `${percent.toFixed(1)}%`;
-      document.getElementById('suggested-price').textContent = currency(suggested);
+      const roundStep = document.getElementById('currency-select').value === 'ARS' ? 100 : 1;
+      const suggested = target > 0 ? Math.ceil(total / target / roundStep) * roundStep : 0;
+      document.getElementById('cocktail-cost').textContent = total > 0 ? currency(total) : '—';
+      document.getElementById('cost-percent').textContent = total > 0 && sale > 0 ? `${(total / sale * 100).toFixed(1)}%` : '—';
+      document.getElementById('suggested-price').textContent = total > 0 && suggested > 0 ? currency(suggested) : '—';
     }
     document.getElementById('cost-calc').addEventListener('click', calcCost);
+    document.getElementById('screen-costos').addEventListener('input', calcCost);
+    // CLP ya no se ofrece: quien lo tenía guardado pasa a ARS.
+    if (load('currency', 'ARS') === 'CLP') save('currency', 'ARS');
     document.getElementById('currency-select').value = load('currency', 'ARS');
     document.getElementById('currency-select').addEventListener('change', (e) => { save('currency', e.target.value); calcCost(); });
 
@@ -1849,26 +1934,15 @@
           ${p.notes ? `<p class="small">${esc(p.notes)}</p>` : ''}
           <p class="small faint"><span class="provider-tag">Pro</span> Último pedido: ${p.lastOrder ? esc(new Date(p.lastOrder + 'T12:00').toLocaleDateString('es-AR')) : 'sin pedidos aún'}</p>
           <div class="actions">
-            <button class="btn btn-secondary" type="button" data-order-mail="${idx}" ${p.email ? '' : 'disabled title="Cargá el mail del proveedor"'}><i data-lucide="mail"></i> Pedido por mail</button>
-            <button class="btn btn-secondary" type="button" data-order-wa="${idx}" ${p.phone ? '' : 'disabled title="Cargá el teléfono del proveedor"'}><i data-lucide="message-circle"></i> Pedido por WhatsApp</button>
+            <button class="btn btn-secondary" type="button" data-order-provider="${idx}"><i data-lucide="shopping-cart"></i> Armar pedido</button>
           </div>
         </article>`).join('');
       if (window.lucide) lucide.createIcons();
-      // Pedido al proveedor: lista los ítems bajo el mínimo que tienen asignado a este proveedor.
-      const providerOrderText = p => {
-        const lows = inventory.filter(i => isLow(i) && i.provider === p.name);
-        return `Hola ${p.name}, quería hacer un pedido:\n\n` + (lows.length ? lows.map(i => `- ${i.name}: stock actual ${i.stock} ${i.unit}`).join('\n') : '- ');
-      };
-      const markOrdered = idx => { providers[idx].lastOrder = todayIso(); save('providers', providers); renderProviders(); };
-      list.querySelectorAll('[data-order-mail]').forEach(btn => btn.addEventListener('click', () => {
-        const p = providers[Number(btn.dataset.orderMail)];
-        window.location.href = `mailto:${encodeURIComponent(p.email)}?subject=${encodeURIComponent('Pedido de barra')}&body=${encodeURIComponent(providerOrderText(p))}`;
-        markOrdered(Number(btn.dataset.orderMail));
-      }));
-      list.querySelectorAll('[data-order-wa]').forEach(btn => btn.addEventListener('click', () => {
-        const p = providers[Number(btn.dataset.orderWa)];
-        window.open(`https://wa.me/${p.phone.replace(/\D/g, '')}?text=${encodeURIComponent(providerOrderText(p))}`, '_blank');
-        markOrdered(Number(btn.dataset.orderWa));
+      list.querySelectorAll('[data-order-provider]').forEach(btn => btn.addEventListener('click', () => {
+        orderProviderName = providers[Number(btn.dataset.orderProvider)].name;
+        // Reemplaza (no apila) la pantalla, así "Inicio" sigue llevando al inicio.
+        history.replaceState({screen:'screen-pedidos'}, '');
+        showScreen('screen-pedidos');
       }));
       list.querySelectorAll('[data-remove-provider]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1927,6 +2001,164 @@
       renderProviders();
     });
 
+    // ===== Pedidos =====
+    // Se arma por proveedor: aparecen sus ítems con la cantidad sugerida (stock ideal − stock actual,
+    // o hasta el mínimo si no hay ideal). Se puede sumar cualquier ítem del inventario o un producto libre.
+    let orderProviderName = '';
+    let orderDraft = [];   // [{ref: ítem del inventario o null, name, unit, qty}]
+    const round2 = n => Math.round(n * 100) / 100;
+    const qtyText = n => String(n).replace('.', ',');
+    function suggestQty(i) {
+      const stock = Number(i.stock) || 0, ideal = Number(i.ideal) || 0, min = Number(i.min) || 0;
+      if (ideal > 0) return Math.max(0, round2(ideal - stock));
+      if (isLow(i)) return Math.max(0, round2(min - stock));
+      return 0;
+    }
+    function buildOrderDraft() {
+      const sel = document.getElementById('order-provider');
+      sel.innerHTML = providers.map(p => `<option value="${esc(p.name)}">${esc(p.name)}${p.company ? ' · ' + esc(p.company) : ''}</option>`).join('');
+      if (providers.some(p => p.name === orderProviderName)) sel.value = orderProviderName;
+      orderProviderName = sel.value;
+      const abc = (a, b) => a.name.localeCompare(b.name, 'es', {sensitivity:'base'});
+      // Primero lo que conviene pedir, después el resto de sus ítems por abecedario.
+      orderDraft = inventory.filter(i => orderProviderName && i.provider === orderProviderName)
+        .map(i => ({ref: i, name: i.name, unit: i.unit, qty: suggestQty(i)}))
+        .sort((a, b) => (b.qty > 0) - (a.qty > 0) || abc(a, b));
+      document.getElementById('order-note').value = '';
+      renderOrderDraft();
+    }
+    function renderOrderDraft() {
+      const p = providers.find(x => x.name === orderProviderName);
+      document.getElementById('order-provider-info').textContent = !providers.length
+        ? 'Primero cargá un proveedor en Proveedores.'
+        : p ? ([p.phone, p.email].filter(Boolean).join(' · ') || 'Sin teléfono ni mail cargados: vas a elegir el contacto al enviar.') : '';
+      const box = document.getElementById('order-lines');
+      box.innerHTML = orderDraft.length ? orderDraft.map((l, k) => {
+        const low = l.ref && isLow(l.ref);
+        const name = l.ref ? `<h4>${esc(l.name)}</h4>` : `<input class="input" data-free-name="${k}" value="${esc(l.name)}" placeholder="Producto" style="flex:1 1 100%; min-width:0;">`;
+        const meta = l.ref
+          ? `<div class="inv-meta small"><span class="muted">${esc(l.unit)}</span><span class="${low ? 'is-low' : 'faint'}">hay ${esc(qtyText(Number(l.ref.stock) || 0))}</span></div>`
+          : `<input class="input" data-free-unit="${k}" value="${esc(l.unit)}" placeholder="unidad" style="width:8ch; flex:none; padding:.5rem;">`;
+        const removable = !l.ref || l.ref.provider !== orderProviderName;
+        return `<div class="list-item inv-row" ${l.ref ? '' : 'style="flex-wrap:wrap;"'}>${name}
+          <input type="text" inputmode="decimal" class="stock-input ${low ? 'is-low' : ''}" data-order-qty="${k}" value="${l.qty ? esc(qtyText(l.qty)) : ''}" placeholder="0" aria-label="Cantidad a pedir">
+          ${meta}
+          ${removable ? `<button class="icon-btn" type="button" data-order-remove="${k}" aria-label="Quitar del pedido"><i data-lucide="x" style="width:18px;height:18px"></i></button>` : ''}
+        </div>`;
+      }).join('') : `<div class="empty-state">${providers.length ? 'Este proveedor no tiene ítems asignados. Asignáselos en Inventarios (lápiz → Proveedor) o sumalos abajo.' : 'Sin proveedores cargados.'}</div>`;
+      const inDraft = new Set(orderDraft.map(l => l.ref));
+      document.getElementById('order-item-options').innerHTML = inventory.filter(i => !inDraft.has(i)).sort((a, b) => abcEs(a.name, b.name)).map(i => `<option value="${esc(i.name)}"></option>`).join('');
+      if (window.lucide) lucide.createIcons();
+      box.querySelectorAll('[data-order-qty]').forEach(inp => inp.addEventListener('input', () => {
+        const v = parseFloat(inp.value.replace(',', '.'));
+        orderDraft[Number(inp.dataset.orderQty)].qty = Number.isFinite(v) && v > 0 ? round2(v) : 0;
+      }));
+      box.querySelectorAll('[data-free-name]').forEach(inp => inp.addEventListener('input', () => { orderDraft[Number(inp.dataset.freeName)].name = inp.value; }));
+      box.querySelectorAll('[data-free-unit]').forEach(inp => inp.addEventListener('input', () => { orderDraft[Number(inp.dataset.freeUnit)].unit = inp.value; }));
+      box.querySelectorAll('[data-order-remove]').forEach(btn => btn.addEventListener('click', () => { orderDraft.splice(Number(btn.dataset.orderRemove), 1); renderOrderDraft(); }));
+    }
+    document.getElementById('order-provider').addEventListener('change', e => { orderProviderName = e.target.value; buildOrderDraft(); });
+    document.getElementById('order-add-item').addEventListener('change', e => {
+      const item = inventory.find(i => i.name.toLowerCase() === e.target.value.trim().toLowerCase());
+      e.target.value = '';
+      if (!item || orderDraft.some(l => l.ref === item)) return;
+      orderDraft.push({ref: item, name: item.name, unit: item.unit, qty: suggestQty(item)});
+      renderOrderDraft();
+      document.querySelector(`[data-order-qty="${orderDraft.length - 1}"]`).focus();
+    });
+    document.getElementById('order-add-free').addEventListener('click', () => {
+      orderDraft.push({ref: null, name: '', unit: 'unidades', qty: 0});
+      renderOrderDraft();
+      document.querySelector(`[data-free-name="${orderDraft.length - 1}"]`).focus();
+    });
+    const orderLinesToSend = () => orderDraft.filter(l => l.qty > 0 && l.name.trim());
+    function orderText(lines) {
+      const note = document.getElementById('order-note').value.trim();
+      return `Hola ${orderProviderName}, quería hacer el siguiente pedido:\n\n` +
+        lines.map(l => `- ${l.name.trim()}: ${qtyText(l.qty)} ${l.unit}`.trim()).join('\n') +
+        (note ? `\n\n${note}` : '') + '\n\nGracias.';
+    }
+    function sendOrder(channel) {
+      const lines = orderLinesToSend();
+      if (!orderProviderName) { alert('Primero cargá un proveedor en Proveedores.'); return; }
+      if (!lines.length) { alert('Cargá la cantidad de al menos un producto.'); return; }
+      const p = providers.find(x => x.name === orderProviderName);
+      const text = orderText(lines);
+      if (channel === 'whatsapp') window.open(`https://wa.me/${(p.phone || '').replace(/\D/g, '')}?text=${encodeURIComponent(text)}`, '_blank');
+      else window.location.href = `mailto:${encodeURIComponent(p.email || '')}?subject=${encodeURIComponent('Pedido de barra')}&body=${encodeURIComponent(text)}`;
+      orders.unshift({
+        id: Date.now(), date: todayIso(), provider: p.name, channel, status: 'enviado',
+        note: document.getElementById('order-note').value.trim(),
+        lines: lines.map(l => ({name: l.name.trim(), cat: l.ref ? l.ref.category : null, unit: l.unit, qty: l.qty}))
+      });
+      save('orders', orders);
+      p.lastOrder = todayIso();
+      save('providers', providers);
+      buildOrderDraft();
+      renderOrderHistory();
+      renderProviders();
+    }
+    document.getElementById('order-send-wa').addEventListener('click', () => sendOrder('whatsapp'));
+    document.getElementById('order-send-mail').addEventListener('click', () => sendOrder('mail'));
+    document.getElementById('order-copy').addEventListener('click', async () => {
+      const lines = orderLinesToSend();
+      if (!lines.length) { alert('Cargá la cantidad de al menos un producto.'); return; }
+      try { await navigator.clipboard.writeText(orderText(lines)); alert('Pedido copiado.'); } catch(e) { alert('No se pudo copiar.'); }
+    });
+    const findInvItem = l => inventory.find(i => i.name.toLowerCase() === l.name.toLowerCase() && (!l.cat || i.category === l.cat));
+    const dateText = iso => new Date(iso + 'T12:00').toLocaleDateString('es-AR');
+    function renderOrderHistory() {
+      const box = document.getElementById('order-history');
+      box.innerHTML = orders.length ? orders.map((o, k) => {
+        const pending = o.status === 'enviado';
+        const lines = o.lines.map((l, j) => pending
+          ? `<div class="inv-row" style="display:flex; align-items:center; gap:.6rem; padding:.2rem 0;"><h4 style="font-weight:500;">${esc(l.name)}${findInvItem(l) ? '' : ' <span class="faint small">(no está en inventario)</span>'}</h4>
+              <input type="text" inputmode="decimal" class="stock-input" data-recv="${k}:${j}" value="${esc(qtyText(l.qty))}" aria-label="Cantidad recibida">
+              <span class="muted small" style="min-width:6.5ch;">${esc(l.unit)}</span></div>`
+          : `<p class="small">- ${esc(l.name)}: ${esc(qtyText(l.qty))} ${esc(l.unit)}</p>`).join('');
+        return `<details class="list-item">
+          <summary class="provider-line" style="cursor:pointer;">
+            <span><strong>${esc(o.provider)}</strong><br><span class="muted small">${esc(dateText(o.date))} · ${o.lines.length} producto${o.lines.length === 1 ? '' : 's'}</span></span>
+            <span class="pill ${pending ? 'low' : 'is-on'}">${pending ? 'Enviado' : 'Recibido'}</span>
+          </summary>
+          <div style="display:grid; gap:.4rem; margin-top:.75rem;">
+            ${pending ? '<p class="muted small">Corregí la cantidad si llegó distinto.</p>' : `<p class="muted small">Recibido el ${esc(dateText(o.receivedDate))}</p>`}
+            ${lines}
+            ${o.note ? `<p class="small faint">Nota: ${esc(o.note)}</p>` : ''}
+            <div class="actions" style="margin-top:.5rem;">
+              ${pending ? `<button class="btn btn-primary" type="button" data-order-receive="${k}"><i data-lucide="package-check"></i> Marcar recibido</button>` : ''}
+              <button class="btn btn-secondary" type="button" data-order-delete="${k}"><i data-lucide="trash-2"></i> Eliminar</button>
+            </div>
+          </div>
+        </details>`;
+      }).join('') : '<div class="empty-state">Todavía no enviaste pedidos.</div>';
+      if (window.lucide) lucide.createIcons();
+      box.querySelectorAll('[data-order-receive]').forEach(btn => btn.addEventListener('click', () => {
+        const k = Number(btn.dataset.orderReceive);
+        const o = orders[k];
+        o.lines.forEach((l, j) => {
+          const v = parseFloat(box.querySelector(`[data-recv="${k}:${j}"]`).value.replace(',', '.'));
+          l.qty = Number.isFinite(v) && v >= 0 ? round2(v) : l.qty;
+          const item = findInvItem(l);
+          if (item) item.stock = round2((Number(item.stock) || 0) + l.qty);
+        });
+        o.status = 'recibido';
+        o.receivedDate = todayIso();
+        save('orders', orders);
+        save('inventory', inventory);
+        renderOrderHistory();
+        renderInventory();
+        renderHome();
+      }));
+      box.querySelectorAll('[data-order-delete]').forEach(btn => btn.addEventListener('click', () => {
+        if (!confirm('¿Eliminar este pedido del historial? El stock no cambia.')) return;
+        orders.splice(Number(btn.dataset.orderDelete), 1);
+        save('orders', orders);
+        renderOrderHistory();
+        renderHome();
+      }));
+    }
+
     document.getElementById('export-backup').addEventListener('click', () => {
       const backup = {
         checklists: checklistData,
@@ -1935,6 +2167,7 @@
         sops: sopItems,
         inventory,
         providers,
+        orders,
         'custom-recipes': customRecipes,
         'prep-items': prepItems,
         notes: load('notes',''),
@@ -1953,7 +2186,7 @@
       reader.onload = async () => {
         try {
           const data = JSON.parse(reader.result);
-          const keys = { checklists:'checklists', 'checklist-state':'checklist-state', 'custom-checklists':'custom-checklists', sops:'sops', inventory:'inventory', providers:'providers', 'custom-recipes':'custom-recipes', 'prep-items':'prep-items', notes:'notes', currency:'currency', unit:'unit' };
+          const keys = { checklists:'checklists', 'checklist-state':'checklist-state', 'custom-checklists':'custom-checklists', sops:'sops', inventory:'inventory', providers:'providers', orders:'orders', 'custom-recipes':'custom-recipes', 'prep-items':'prep-items', notes:'notes', currency:'currency', unit:'unit' };
           const pending = Object.keys(keys).filter(k => k in data).map(k => save(keys[k], data[k]));
           await Promise.all(pending);
           alert('Copia importada. La app se va a recargar.');
@@ -1976,6 +2209,7 @@
     renderRecipes();
     renderPrep();
     renderProviders();
+    renderOrderHistory();
     calcCost();
     updateThemeIcon();
     if (window.lucide) lucide.createIcons();
