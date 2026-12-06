@@ -433,7 +433,7 @@
           <button class="btn btn-secondary" type="button" id="add-abv-ingredient" style="margin-top:1rem;"><i data-lucide="plus"></i> Agregar ingrediente</button>
           <div class="list-item" style="margin-top:1rem;">
             <div class="field"><label for="abv-dilution">Dilución de agua</label>
-              <select id="abv-dilution" class="select"><option value="7.5">7,5 ml</option><option value="15">15 ml</option><option value="22.5">22,5 ml</option><option value="30">30 ml</option></select>
+              <select id="abv-dilution" class="select"><option value="7.5">7,5 ml</option><option value="15" selected>15 ml</option><option value="22.5">22,5 ml</option><option value="30">30 ml</option></select>
             </div>
           </div>
           <div class="actions" style="margin-top:1rem;"><button class="btn btn-primary" id="abv-calc">Calcular</button></div>
@@ -453,10 +453,10 @@
             <button class="btn btn-primary" id="cost-calc">Calcular</button>
             <button class="btn btn-secondary" type="button" id="cost-clear"><i data-lucide="trash-2"></i> Limpiar todo</button>
           </div>
-          <div class="grid-2" style="margin-top:1rem;">
+          <div class="list" style="margin-top:1rem;">
             <div class="card" style="padding:1rem;"><p class="faint small">Costo del cóctel</p><p class="calc-result" id="cocktail-cost">—</p></div>
+            <div class="card" style="padding:1rem;"><label class="faint small" for="suggested-price">Precio sugerido (calculado al 22%)</label><input id="suggested-price" class="input calc-result" type="text" inputmode="decimal" placeholder="—" style="margin-top:.4rem;" /></div>
             <div class="card" style="padding:1rem;"><p class="faint small">Costo %</p><p class="calc-result" id="cost-percent">—</p></div>
-            <div class="card" style="padding:1rem; grid-column:1/-1;"><label class="faint small" for="suggested-price">Precio sugerido</label><input id="suggested-price" class="input calc-result" type="text" inputmode="decimal" placeholder="—" style="margin-top:.4rem;" /><p class="faint small" style="margin-top:.4rem;">Calculado al 22% de costo. Cambialo y se recalcula el costo %.</p></div>
           </div>
         </article>
       </section>
@@ -1892,8 +1892,8 @@
       document.getElementById('abv-result').textContent = totalMl > 0 ? `${(alcoholMl / totalMl * 100).toFixed(1)}%` : '—';
       document.getElementById('abv-volume').textContent = totalMl > 0 ? `${Math.round(totalMl * 10) / 10} ml` : '—';
     }
+    // El resultado sale solo al tocar "Calcular" (no mientras se escribe).
     document.getElementById('abv-calc').addEventListener('click', calcAbv);
-    document.getElementById('screen-abv').addEventListener('input', calcAbv);
 
     const currencyLocales = { ARS: ['es-AR','ARS'], USD: ['en-US','USD'], EUR: ['de-DE','EUR'] };
     function currency(n){
@@ -1913,25 +1913,24 @@
     const COST_TARGET = 0.22;
     const priceInput = document.getElementById('suggested-price');
     let priceManual = false;
-    function calcCost(e){
+    // Precio escrito a mano: se respeta al calcular; si se vacía, "Calcular" vuelve al sugerido.
+    priceInput.addEventListener('input', () => { priceManual = priceInput.value.trim() !== ''; });
+    // El resultado sale solo al tocar "Calcular" (no mientras se escribe).
+    function calcCost(){
       const total = [...costIngredients.children].reduce((sum, el) => {
         const ml = ingVal(el, 'ml');
         return sum + (ml > 0 ? ingVal(el, 'cost') / ml * ingVal(el, 'pour') : 0);
       }, 0);
       const isArs = document.getElementById('currency-select').value === 'ARS';
-      // Si se escribe en el precio, no se pisa (ni al vaciarlo para escribir otro); vacío vuelve al sugerido con el próximo cambio.
-      const typingPrice = e && e.target === priceInput;
-      if (typingPrice) priceManual = priceInput.value.trim() !== '';
       // Precio de carta: redondeado hacia arriba (a la centena en pesos) para no pasarse del % de costo.
       const roundStep = isArs ? 100 : 1;
-      if (!priceManual && !typingPrice) priceInput.value = total > 0 ? String(Math.ceil(total / COST_TARGET / roundStep) * roundStep) : '';
+      if (!priceManual) priceInput.value = total > 0 ? String(Math.ceil(total / COST_TARGET / roundStep) * roundStep) : '';
       // En pesos el punto es separador de miles ("13.700").
       const price = parseNum(isArs ? priceInput.value.replace(/\./g, '') : priceInput.value);
       document.getElementById('cocktail-cost').textContent = total > 0 ? currency(total) : '—';
       document.getElementById('cost-percent').textContent = total > 0 && price > 0 ? `${(total / price * 100).toFixed(1)}%` : '—';
     }
-    document.getElementById('cost-calc').addEventListener('click', calcCost);
-    document.getElementById('screen-costos').addEventListener('input', calcCost);
+    document.getElementById('cost-calc').addEventListener('click', () => calcCost());
     document.getElementById('cost-clear').addEventListener('click', () => {
       costIngredients.innerHTML = '';
       for (let k = 0; k < 2; k++) addIngredientBlock(costIngredients, COST_FIELDS);
@@ -2034,7 +2033,7 @@
     // o hasta el mínimo si no hay ideal). Se puede sumar cualquier ítem del inventario o un producto libre.
     let orderProviderName = '';
     let orderDraft = [];   // [{ref: ítem del inventario o null, name, unit, qty}]
-    const freeOrderLine = () => ({ref: null, name: '', unit: '', qty: 0});
+    const freeOrderLine = () => ({ref: null, name: '', unit: 'botellas', qty: 0});
     const round2 = n => Math.round(n * 100) / 100;
     const qtyText = n => String(n).replace('.', ',');
     function suggestQty(i) {
@@ -2066,14 +2065,15 @@
       const box = document.getElementById('order-lines');
       box.innerHTML = orderDraft.length ? orderDraft.map((l, k) => {
         const low = l.ref && isLow(l.ref);
-        const name = l.ref ? `<h4>${esc(l.name)}</h4>` : `<input class="input" data-free-name="${k}" list="order-item-options" value="${esc(l.name)}" placeholder="Ítem" aria-label="Ítem" style="flex:1; min-width:0;">`;
+        const name = l.ref ? `<h4>${esc(l.name)}</h4>` : `<input class="input" data-free-name="${k}" list="order-item-options" value="${esc(l.name)}" placeholder="Ítem" aria-label="Ítem" style="flex:1 1 100%; min-width:0;">`;
         const meta = l.ref
           ? `<div class="inv-meta small"><span class="muted">${esc(l.unit)}</span><span class="${low ? 'is-low' : 'faint'}">hay ${esc(qtyText(Number(l.ref.stock) || 0))}</span></div>`
-          : '';
-        return `<div class="list-item inv-row">${name}
+          : `<div class="inv-meta small"><span class="muted" data-free-unit="${k}">${esc(l.unit)}</span></div>`;
+        // Línea libre: el ítem ocupa su propia línea y debajo va cantidad + unidad.
+        return `<div class="list-item inv-row" ${l.ref ? '' : 'style="flex-wrap:wrap;"'}>${name}
           <input type="text" inputmode="decimal" class="stock-input ${low ? 'is-low' : ''}" data-order-qty="${k}" value="${l.qty ? esc(qtyText(l.qty)) : ''}" placeholder="${l.ref ? '0' : 'Cant.'}" aria-label="Cantidad a pedir">
           ${meta}
-          ${l.ref ? '' : `<button class="icon-btn" type="button" data-order-remove="${k}" aria-label="Quitar del pedido"><i data-lucide="x" style="width:18px;height:18px"></i></button>`}
+          ${l.ref ? '' : `<button class="icon-btn" type="button" data-order-remove="${k}" aria-label="Quitar del pedido" style="margin-left:auto;"><i data-lucide="x" style="width:18px;height:18px"></i></button>`}
         </div>`;
       }).join('') : '<div class="empty-state">Sin proveedores cargados.</div>';
       const inDraft = new Set(orderDraft.map(l => l.ref));
@@ -2084,6 +2084,13 @@
         orderDraft[Number(inp.dataset.orderQty)].qty = Number.isFinite(v) && v > 0 ? round2(v) : 0;
       }));
       box.querySelectorAll('[data-free-name]').forEach(inp => inp.addEventListener('input', () => { orderDraft[Number(inp.dataset.freeName)].name = inp.value; }));
+      // Al elegir un ítem del inventario, la descripción de la cantidad pasa a su unidad (si no, "botellas").
+      box.querySelectorAll('[data-free-name]').forEach(inp => inp.addEventListener('change', () => {
+        const k = Number(inp.dataset.freeName);
+        const inv = inventory.find(i => i.name.toLowerCase() === inp.value.trim().toLowerCase());
+        orderDraft[k].unit = inv ? inv.unit : 'botellas';
+        box.querySelector(`[data-free-unit="${k}"]`).textContent = orderDraft[k].unit;
+      }));
       box.querySelectorAll('[data-order-remove]').forEach(btn => btn.addEventListener('click', () => { orderDraft.splice(Number(btn.dataset.orderRemove), 1); renderOrderDraft(); }));
     }
     document.getElementById('order-provider').addEventListener('change', e => { orderProviderName = e.target.value; buildOrderDraft(); });
