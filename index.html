@@ -206,13 +206,35 @@
         </div>
       </div>
       <label class="remember"><input type="checkbox" id="auth-remember" checked /> Mantener la sesión abierta en este dispositivo</label>
-      <div class="field"><label for="auth-referral">Código de quien te invitó (opcional)</label><input id="auth-referral" class="input" placeholder="Ej.: A3F9K2" /></div>
       <p id="auth-message" class="small faint"></p>
       <div class="actions" style="justify-content:center;">
         <button class="btn btn-primary" type="button" id="auth-signin">Iniciar sesión</button>
         <button class="btn btn-secondary" type="button" id="auth-signup">Crear cuenta</button>
       </div>
       <button type="button" id="auth-forgot" class="link-btn">¿Olvidaste tu contraseña?</button>
+    </div>
+    <div class="auth-card" id="auth-signup-card" hidden>
+      <h1>Crear cuenta</h1>
+      <p class="muted">Contanos de vos y de tu bar. Los campos con * son obligatorios.</p>
+      <div class="field"><label for="su-name">Nombre y apellido *</label><input id="su-name" class="input" autocomplete="name" /></div>
+      <div class="field"><label for="su-business">Nombre del bar o negocio *</label><input id="su-business" class="input" autocomplete="organization" /></div>
+      <div class="field"><label for="su-role">Tu rol *</label><select id="su-role" class="select"><option value="">Elegí una opción</option><option>Dueño/a</option><option>Gerente o encargado/a</option><option>Jefe/a de barra</option><option>Bartender</option><option>Camarero/a</option><option>Otro</option></select></div>
+      <div class="field"><label for="su-team">¿Cuántas personas trabajan en la barra? *</label><select id="su-team" class="select"><option value="">Elegí una opción</option><option>Solo yo</option><option>2 a 5</option><option>6 a 15</option><option>Más de 15</option></select></div>
+      <div class="field"><label for="su-country">País *</label><select id="su-country" class="select"><option value="">Elegí una opción</option><option>Argentina</option><option>Chile</option><option>Uruguay</option><option>México</option><option>España</option><option>Otro</option></select></div>
+      <div class="field"><label for="su-city">Ciudad *</label><input id="su-city" class="input" autocomplete="address-level2" /></div>
+      <div class="field"><label for="auth-referral">Código de quien te invitó (opcional)</label><input id="auth-referral" class="input" placeholder="Ej.: A3F9K2" /></div>
+      <div class="field"><label for="su-email">Email *</label><input id="su-email" class="input" type="email" autocomplete="email" placeholder="tubar@email.com" /></div>
+      <div class="field">
+        <label for="su-password">Contraseña *</label>
+        <div class="password-wrap">
+          <input id="su-password" class="input" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres" />
+          <button type="button" class="password-toggle" data-toggle-for="su-password" aria-label="Mostrar contraseña"><i data-lucide="eye"></i></button>
+        </div>
+      </div>
+      <label class="remember"><input type="checkbox" id="su-privacy" /> <span>Soy mayor de 18 años y acepto los <a href="terminos.html" target="_blank" rel="noopener" style="color:var(--color-primary); text-decoration:underline;">términos de uso</a> y la <a href="privacidad.html" target="_blank" rel="noopener" style="color:var(--color-primary); text-decoration:underline;">política de privacidad</a></span></label>
+      <p id="signup-message" class="small faint" style="text-align:center;"></p>
+      <button class="btn btn-primary" type="button" id="signup-submit">Crear cuenta</button>
+      <button type="button" id="signup-back" class="link-btn">Ya tengo cuenta: iniciar sesión</button>
     </div>
     <div class="auth-card" id="auth-forgot-card" hidden>
       <h1>Recuperar contraseña</h1>
@@ -531,7 +553,7 @@
           <button class="btn btn-secondary" id="delete-account-btn" type="button" style="margin-top:.75rem;">Eliminar mi cuenta</button>
         </article>
         <button class="btn btn-secondary" type="button" id="sign-out-btn"><i data-lucide="log-out"></i> Cerrar sesión</button>
-        <p class="footer-note">Mise App. Cada bar tiene su propia cuenta y sus datos se guardan en la nube, separados de los de otros bares.</p>
+        <p class="footer-note">Mise App. Cada bar tiene su propia cuenta y sus datos se guardan en la nube, separados de los de otros bares. <a href="terminos.html" target="_blank" rel="noopener" style="color:var(--color-primary); text-decoration:underline;">Términos de uso</a> · <a href="privacidad.html" target="_blank" rel="noopener" style="color:var(--color-primary); text-decoration:underline;">Política de privacidad</a></p>
       </section>
     </main>
 
@@ -640,18 +662,45 @@
       if (error) { authMessage.textContent = authErrorText(error); authSigninBtn.disabled = false; authSignupBtn.disabled = false; return; }
       enterApp(data.user.id);
     });
-    authSignupBtn.addEventListener('click', async () => {
-      if (authPassword.value.length < 8) { authMessage.textContent = 'La contraseña debe tener al menos 8 caracteres.'; return; }
-      authSigninBtn.disabled = true; authSignupBtn.disabled = true;
+    // "Crear cuenta" abre su propia pantalla con los datos del perfil; se guardan en user_metadata de Supabase.
+    const authSignupCard = document.getElementById('auth-signup-card');
+    const signupMessage = document.getElementById('signup-message');
+    const signupSubmit = document.getElementById('signup-submit');
+    const suVal = id => document.getElementById(id).value.trim();
+    authSignupBtn.addEventListener('click', () => {
+      if (authEmail.value.trim()) document.getElementById('su-email').value = authEmail.value.trim();
+      signupMessage.textContent = '';
+      authNormal.hidden = true; authSignupCard.hidden = false;
+      window.scrollTo(0, 0);
+      document.getElementById('su-name').focus();
+    });
+    document.getElementById('signup-back').addEventListener('click', () => {
+      authSignupCard.hidden = true; authNormal.hidden = false;
+    });
+    signupSubmit.addEventListener('click', async () => {
+      const required = [['su-name', 'tu nombre'], ['su-business', 'el nombre del negocio'], ['su-role', 'tu rol'],['su-team', 'cuántas personas trabajan en la barra'], ['su-country', 'el país'], ['su-city', 'la ciudad'], ['su-email', 'tu email']];
+      const missing = required.find(([id]) => !suVal(id));
+      if (missing) { signupMessage.textContent = 'Falta completar ' + missing[1] + '.'; document.getElementById(missing[0]).focus(); return; }
+      const password = document.getElementById('su-password').value;
+      if (password.length < 8) { signupMessage.textContent = 'La contraseña debe tener al menos 8 caracteres.'; document.getElementById('su-password').focus(); return; }
+      if (!document.getElementById('su-privacy').checked) { signupMessage.textContent = 'Para crear la cuenta tenés que aceptar los términos de uso y la política de privacidad.'; return; }
+      signupSubmit.disabled = true;
       applyRememberChoice();
-      authMessage.textContent = 'Creando cuenta...';
-      const referredBy = document.getElementById('auth-referral').value.trim().toUpperCase() || null;
+      signupMessage.textContent = 'Creando cuenta...';
+      const profile = {
+        full_name: suVal('su-name'), business_name: suVal('su-business'), role: suVal('su-role'),
+        team_size: suVal('su-team'), country: suVal('su-country'), city: suVal('su-city'),
+        referred_by: suVal('auth-referral').toUpperCase() || null,
+        privacy_accepted: '2026-12-06', // versión de privacidad.html aceptada (su fecha de actualización)
+        terms_accepted: '2026-12-06' // versión de terminos.html aceptada
+      };
       const emailRedirectTo = window.location.href.split('#')[0].split('?')[0];
-      const { data, error } = await sb.auth.signUp({ email: authEmail.value.trim(), password: authPassword.value, options: { data: { referred_by: referredBy }, emailRedirectTo } });
-      if (error) { authMessage.textContent = authErrorText(error); authSigninBtn.disabled = false; authSignupBtn.disabled = false; return; }
+      const { data, error } = await sb.auth.signUp({ email: suVal('su-email'), password, options: { data: profile, emailRedirectTo } });
+      signupSubmit.disabled = false;
+      if (error) { signupMessage.textContent = authErrorText(error); return; }
       if (data.session) {
         await enterApp(data.user.id);
-      } else { authMessage.textContent = 'Cuenta creada. Te enviamos un email: abrí el link para confirmarla y entrás directo a la app.'; authSigninBtn.disabled = false; authSignupBtn.disabled = false; }
+      } else { signupMessage.textContent = 'Cuenta creada. Te enviamos un email a ' + suVal('su-email') + ': abrí el link para confirmarla y entrás directo a la app (revisá también spam).'; }
     });
     // El mail de recuperación sale solo desde esta pantalla, cuando el usuario toca "Enviar link".
     const authForgotCard = document.getElementById('auth-forgot-card');
